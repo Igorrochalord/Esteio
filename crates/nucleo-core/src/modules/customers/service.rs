@@ -121,6 +121,16 @@ pub(crate) async fn create_in(
     ctx: &Ctx,
     data: CustomerInput,
 ) -> CoreResult<Customer> {
+    create_active_in(tx, ctx, data, true).await
+}
+
+/// Como `create_in`, escolhendo se o cliente nasce ativo (importação de planilha).
+pub(crate) async fn create_active_in(
+    tx: &mut Conn,
+    ctx: &Ctx,
+    data: CustomerInput,
+    active: bool,
+) -> CoreResult<Customer> {
     let mut v = Validator::default();
     v.check(
         validate::len_between(&data.name, 2, 200),
@@ -146,7 +156,7 @@ pub(crate) async fn create_in(
         city: validate::opt_text(data.city),
         state: c.state,
         notes: validate::opt_text(data.notes),
-        active: true,
+        active,
         created_at: now.clone(),
         updated_at: now,
     };

@@ -16,6 +16,8 @@ pub struct User {
     pub last_login_at: Option<String>,
     /// idioma da interface (pt-BR, en, es); `None` = ainda não escolheu
     pub language: Option<String>,
+    /// entrou com senha provisória: precisa trocar antes de usar o sistema
+    pub must_change_password: bool,
     pub created_at: String,
     pub updated_at: String,
     /// recusa de autocadastro = exclusão lógica

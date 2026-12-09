@@ -597,7 +597,12 @@ async fn seed_company(core: &Core, spec: &Spec) -> Result<(), CoreError> {
             password: PASSWORD.into(),
             role: (*role).into(),
         };
-        users::create(&ctx, data).await?;
+        let user = users::create(&ctx, data).await?;
+        // contas de teste: entram direto com a senha conhecida, sem a troca obrigatória
+        sqlx::query("UPDATE users SET must_change_password = 0 WHERE id = ?")
+            .bind(&user.id)
+            .execute(&core.pool())
+            .await?;
         println!("  + usuário {email} ({role})");
     }
     Ok(())

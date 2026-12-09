@@ -56,6 +56,20 @@ pub async fn me_set_language(core: State<'_, Core>, language: String) -> Res<Me>
     auth::me(&ctx).await
 }
 
+/// A própria pessoa troca a senha (obrigatório depois de uma senha provisória).
+#[tauri::command(rename_all = "snake_case")]
+pub async fn me_change_password(
+    core: State<'_, Core>,
+    current_password: String,
+    new_password: String,
+) -> Res<Me> {
+    let ctx = core.current().await?;
+    nucleo_core::modules::users::service::change_password(&ctx, current_password, new_password)
+        .await?;
+    let ctx = core.current().await?;
+    auth::me(&ctx).await
+}
+
 /// Planos (preço e limites). Tabela pública e fixa: aparece na página "Planos" e também na
 /// vitrine da tela de entrada, antes do login. Hoje tudo está liberado.
 #[tauri::command(rename_all = "snake_case")]

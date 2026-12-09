@@ -8,6 +8,7 @@ import {
   Gem,
   History,
   House,
+  KeyRound,
   Landmark,
   LogOut,
   Monitor,
@@ -24,6 +25,8 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 
 import { BrandMark } from "../components/BrandMark";
+import { ChangePasswordForm } from "../components/ChangePassword";
+import { Dialog } from "../components/Dialog";
 import { SidebarConnection } from "../components/ConnectionStatus";
 import { LanguagePicker } from "../components/LanguagePicker";
 import { PixPaidAlert } from "../components/PixPaidAlert";
@@ -51,6 +54,7 @@ export function AppLayout() {
   const location = useLocation();
   const [theme, setTheme] = useState<ThemeMode>(getThemeMode);
   const [tourOpen, setTourOpen] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   const tourKey = me ? `nucleo.tour.v1.${me.user.id}` : "";
 
   // tutorial abre sozinho no primeiro acesso de cada pessoa neste computador
@@ -169,6 +173,15 @@ export function AppLayout() {
             >
               <ThemeIcon size={17} aria-hidden />
             </button>
+            <button
+              type="button"
+              className="icon-btn"
+              title={t("Trocar senha")}
+              aria-label={t("Trocar senha")}
+              onClick={() => setChangingPassword(true)}
+            >
+              <KeyRound size={17} aria-hidden />
+            </button>
             <button type="button" className="icon-btn" title={t("Sair")} aria-label={t("Sair")} onClick={() => void logout()}>
               <LogOut size={17} aria-hidden />
             </button>
@@ -178,6 +191,9 @@ export function AppLayout() {
       <Tour open={tourOpen} role={me.user.role} firstName={me.user.name.split(" ")[0]} company={me.company.name} onClose={closeTour} />
       <PlansNudge enabled={canBuy} paused={tourOpen} />
       <PixPaidAlert enabled={can("sales", "read")} />
+      <Dialog open={changingPassword} title={t("Trocar senha")} onClose={() => setChangingPassword(false)}>
+        {changingPassword && <ChangePasswordForm onDone={() => setChangingPassword(false)} />}
+      </Dialog>
       <main className="content">
         {/* a key reinicia a animação de entrada a cada troca de tela */}
         <div key={location.pathname}>

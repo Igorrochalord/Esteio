@@ -3078,6 +3078,362 @@ textarea {
   }
 }
 
+/* ===== Documentos impressos (PDF): análise geral e financeiro ===== */
+.analysis-print {
+  display: none;
+}
+
+@media print {
+  /* fundos nas cores da empresa saem no PDF */
+  .doc,
+  .doc-band,
+  .doc-kpi,
+  .doc-hero,
+  .doc-col-bar,
+  .doc-inline-bar,
+  .doc-abc,
+  .doc-status,
+  .doc-section h2,
+  .stat,
+  .panel h2,
+  .grid-table thead th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.printing-analysis > *:not(.analysis-print) {
+    display: none !important;
+  }
+  body.printing-analysis .analysis-print {
+    display: block;
+  }
+  .page-header {
+    display: none !important;
+  }
+  .doc {
+    color: var(--ink);
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+
+  /* faixa de topo */
+  .doc-band {
+    display: flex;
+    align-items: center;
+    gap: 12pt;
+    padding: 12pt 14pt;
+    margin-bottom: 12pt;
+    border-radius: 8pt;
+    background: linear-gradient(120deg, var(--brand-deep) 0%, var(--brand-deep) 62%, var(--brand) 100%);
+    color: var(--brand-deep-ink);
+    border-bottom: 3pt solid var(--brand);
+  }
+  .doc-band .brand-mark {
+    border-radius: 8pt;
+    background: var(--surface);
+    flex: none;
+  }
+  .doc-band-main {
+    display: grid;
+    gap: 1pt;
+    flex: 1;
+  }
+  .doc-band-company {
+    font-size: 9pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .doc-band-title {
+    margin: 0;
+    font-size: 19pt;
+    line-height: 1.1;
+    color: inherit;
+  }
+  .doc-band-sub {
+    font-size: 9.5pt;
+    opacity: 0.9;
+  }
+  .doc-band-aside {
+    text-align: right;
+    font-size: 8.5pt;
+    opacity: 0.95;
+  }
+
+  /* indicadores */
+  .doc-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8pt;
+    margin-bottom: 12pt;
+  }
+  .doc-kpi {
+    display: grid;
+    gap: 2pt;
+    padding: 8pt 10pt;
+    border: 0.75pt solid var(--line);
+    border-top: 3pt solid var(--brand);
+    border-radius: 6pt;
+    background: var(--surface);
+    break-inside: avoid;
+  }
+  .doc-kpi-label {
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .doc-kpi-value {
+    font-size: 14pt;
+    color: var(--ink-strong);
+    font-variant-numeric: tabular-nums;
+  }
+  .doc-delta {
+    font-size: 8pt;
+    color: var(--muted);
+  }
+  .doc-delta--good {
+    color: var(--ok-ink);
+  }
+  .doc-delta--bad {
+    color: var(--danger-ink);
+  }
+
+  /* seções */
+  .doc-section {
+    margin-bottom: 12pt;
+    break-inside: avoid;
+  }
+  .doc-section h2 {
+    margin: 0 0 4pt;
+    font-size: 11.5pt;
+    color: var(--ink-strong);
+    padding-left: 7pt;
+    border-left: 3.5pt solid var(--brand);
+  }
+  .doc-note {
+    margin: 0 0 6pt;
+    color: var(--muted);
+    font-size: 8.5pt;
+  }
+  .doc-ok {
+    margin: 0;
+    color: var(--ok-ink);
+  }
+  .doc-muted {
+    color: var(--muted);
+  }
+  .doc-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14pt;
+  }
+
+  /* colunas (série única, cor de dados validada) */
+  .doc-columns {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 120pt;
+    border-bottom: 0.75pt solid var(--chart-base);
+    padding-top: 12pt;
+  }
+  .doc-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .doc-col-plot {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    position: relative;
+  }
+  .doc-col-bar {
+    width: 100%;
+    max-width: 22pt;
+    background: var(--chart-series);
+    border-radius: 3px 3px 0 0;
+  }
+  .doc-col-value {
+    font-size: 7.5pt;
+    font-weight: 600;
+    white-space: nowrap;
+    margin-bottom: 2pt;
+  }
+  .doc-col-label {
+    font-size: 7pt;
+    color: var(--muted);
+    text-align: center;
+    white-space: nowrap;
+    height: 10pt;
+    margin-top: 2pt;
+    overflow: visible;
+  }
+
+  /* campeão */
+  .doc-hero {
+    display: grid;
+    gap: 1pt;
+    padding: 8pt 12pt;
+    margin-bottom: 8pt;
+    border-radius: 6pt;
+    background: var(--brand-soft);
+    border-left: 4pt solid var(--brand);
+  }
+  .doc-hero-label {
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .doc-hero-name {
+    font-size: 13pt;
+    color: var(--ink-strong);
+  }
+
+  /* tabelas */
+  .doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .doc-table th {
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    text-align: left;
+    padding: 3pt 5pt;
+    border-bottom: 1pt solid var(--line-strong);
+  }
+  .doc-table td {
+    padding: 3.5pt 5pt;
+    border-bottom: 0.5pt solid var(--line);
+    vertical-align: middle;
+  }
+  .doc-table tbody tr:nth-child(even) td {
+    background: var(--surface-2);
+  }
+  .doc-table .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .doc-rank {
+    width: 14pt;
+    color: var(--muted);
+    text-align: right;
+  }
+  .doc-bar-col {
+    width: 26%;
+    white-space: nowrap;
+  }
+  .doc-inline-bar {
+    display: inline-block;
+    width: 70%;
+    height: 6pt;
+    margin-right: 4pt;
+    vertical-align: middle;
+    border-radius: 3pt;
+    background: var(--chart-nodata);
+    overflow: hidden;
+  }
+  .doc-inline-bar > span {
+    display: block;
+    height: 100%;
+    background: var(--chart-series);
+    border-radius: 3pt;
+  }
+  .doc-abc {
+    display: inline-block;
+    min-width: 14pt;
+    text-align: center;
+    font-weight: 700;
+    font-size: 8pt;
+    border-radius: 4pt;
+    padding: 1pt 4pt;
+    border: 0.75pt solid var(--line-strong);
+  }
+  .doc-abc--a {
+    background: var(--brand);
+    color: var(--brand-ink);
+    border-color: var(--brand);
+  }
+  .doc-status {
+    display: inline-block;
+    font-size: 8pt;
+    font-weight: 600;
+    border-radius: 4pt;
+    padding: 1pt 5pt;
+    white-space: nowrap;
+  }
+  .doc-status--critical {
+    background: var(--danger-soft);
+    color: var(--danger-ink);
+  }
+  .doc-status--warning {
+    background: var(--warn-soft);
+    color: var(--warn-ink);
+  }
+
+  .doc-table--dense td {
+    padding: 2pt 4pt;
+    font-size: 8.5pt;
+  }
+  .doc-table tbody tr.doc-subtotal td {
+    font-weight: 700;
+    border-top: 1pt solid var(--line-strong);
+    background: var(--brand-soft);
+  }
+  .doc-table tr.doc-info td {
+    color: var(--muted);
+    font-style: italic;
+  }
+  .doc-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14pt;
+    padding-top: 5pt;
+    border-top: 0.75pt solid var(--line-strong);
+    font-size: 7.5pt;
+    color: var(--muted);
+  }
+
+  /* telas do financeiro impressas: mesma identidade */
+  .stats .stat {
+    border-top: 3pt solid var(--brand);
+  }
+  .panel {
+    border: none;
+    padding: 0;
+    margin-bottom: 12pt;
+  }
+  .panel h2 {
+    font-size: 11.5pt;
+    padding-left: 7pt;
+    border-left: 3.5pt solid var(--brand);
+  }
+  .grid-table thead th {
+    background: var(--brand-deep);
+    color: var(--brand-deep-ink);
+  }
+  .grid-table tbody tr:nth-child(even) td {
+    background: var(--surface-2);
+  }
+  /* no papel, texto longo quebra a linha em vez de ser cortado com "…" */
+  .grid-table td:first-child {
+    white-space: normal;
+    max-width: none;
+    overflow: visible;
+  }
+  .grid-table tr.is-subtotal td {
+    font-weight: 700;
+    border-top: 1pt solid var(--line-strong);
+  }
+}
+
 /* ===== Integrações ===== */
 .integration-cards {
   display: grid;
