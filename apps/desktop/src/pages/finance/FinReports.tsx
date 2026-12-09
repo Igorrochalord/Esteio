@@ -5,9 +5,10 @@ import { ColumnChart, StatTile } from "../../components/charts";
 import { DataGrid, type GridColumn } from "../../components/DataGrid";
 import { Notice } from "../../components/Notice";
 import { PeriodPicker } from "../../components/PeriodPicker";
+import { DocBand, DocFoot } from "../../components/PrintDoc";
 import { useAsync } from "../../hooks/useAsync";
 import { financeApi } from "../../services/endpoints";
-import { money, moneyShort, toNum, tzOffset } from "../../services/format";
+import { date, money, moneyShort, toNum, tzOffset } from "../../services/format";
 import { presetPeriod, type Period } from "../../services/period";
 import type { CashFlow, Dre } from "../../services/types";
 import { t } from "../../i18n";
@@ -43,6 +44,13 @@ export function CashFlowReport() {
           <option value="day">{t("Por dia")}</option>
           <option value="month">{t("Por mês")}</option>
         </select>
+        <button type="button" className="btn btn--ghost" onClick={() => window.print()}><Printer size={16} aria-hidden />{" "}{t("Imprimir / PDF")}</button>
+      </div>
+      <div className="print-only">
+        <DocBand
+          title={t("Fluxo de caixa")}
+          subtitle={t("{valor} a {valor2}", { valor: date(`${period.from}T12:00:00`), valor2: date(`${period.to}T12:00:00`) })}
+        />
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {data && (
@@ -66,6 +74,9 @@ export function CashFlowReport() {
             <h2>{t("Fluxo de caixa")}</h2>
             <DataGrid rows={data.rows} columns={columns} rowKey={(r) => r.period} exportName={t("Fluxo de caixa")} maxHeight="55vh" />
           </section>
+          <div className="print-only">
+            <DocFoot />
+          </div>
         </>
       )}
     </div>
@@ -109,6 +120,9 @@ export function DreReport() {
         <label className="row">{t("até")}{" "}<input type="month" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} style={{ width: "auto" }} /></label>
         <button type="button" className="btn btn--ghost" onClick={() => window.print()}><Printer size={16} aria-hidden />{" "}{t("Imprimir / PDF")}</button>
       </div>
+      <div className="print-only">
+        <DocBand title={t("DRE gerencial")} subtitle={t("{valor} a {valor2}", { valor: monthLabel(from), valor2: monthLabel(to) })} />
+      </div>
       {error && <Notice tone="error">{error}</Notice>}
       {data && (
         <>
@@ -124,6 +138,9 @@ export function DreReport() {
             </p>
             <DataGrid rows={data.lines} columns={columns} rowKey={(l) => l.key} exportName={t("DRE")} rowClass={(l) => (l.kind === "subtotal" ? "is-subtotal" : undefined)} />
           </section>
+          <div className="print-only">
+            <DocFoot />
+          </div>
           <p className="muted small no-print">{/* PLANO: DRE é relatório avançado (Platinum+) */}{t("Relatório avançado: no futuro faz parte do plano Platinum; hoje está liberado. Gráfico mensal em Relatórios → Vendas.")}</p>
         </>
       )}

@@ -65,6 +65,8 @@ export const authApi = {
   me: () => call<Me>("me"),
   /** idioma da interface da própria pessoa */
   setLanguage: (language: string) => call<Me>("me_set_language", { language }),
+  changePassword: (current_password: string, new_password: string) =>
+    call<Me>("me_change_password", { current_password, new_password }),
   plans: () => call<PlanItem[]>("plans_catalog"),
 };
 
@@ -215,11 +217,15 @@ const rowError = (e: { row: number; message: string }) => ({ ...e, message: tMsg
 
 export const sheetApi = {
   exportXlsx: (path: string, sheets: SheetInput[]) => call<void>("export_xlsx", { path, sheets }),
-  preview: (path: string, kind?: "products" | "sales") => call<ImportPreview>("import_preview", { path, kind }),
+  preview: (path: string, kind?: "products" | "sales" | "people" | "customers") => call<ImportPreview>("import_preview", { path, kind }),
   importProducts: (data: { path: string; mapping: Partial<Record<ImportField, number>>; update_existing: boolean }) =>
     call<ImportResult>("import_products", { data }).then((r) => ({ ...r, errors: r.errors.map(rowError) })),
   importSales: (data: { path: string; mapping: Partial<Record<SalesImportField, number>>; tz_offset_minutes: number }) =>
     call<SalesImportResult>("import_sales", { data }).then((r) => ({ ...r, errors: r.errors.map(rowError) })),
+  importPeople: (data: { path: string; mapping: Record<string, number>; password: string }) =>
+    call<ImportResult>("import_people", { data }).then((r) => ({ ...r, errors: r.errors.map(rowError) })),
+  importCustomers: (data: { path: string; mapping: Record<string, number> }) =>
+    call<ImportResult>("import_customers", { data }).then((r) => ({ ...r, errors: r.errors.map(rowError) })),
 };
 
 export interface EntryInput {

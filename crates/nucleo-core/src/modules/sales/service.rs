@@ -85,6 +85,16 @@ struct Line {
 
 /// Cria a venda dentro de uma transação já aberta (usada também ao faturar uma OS). Devolve o id.
 pub(crate) async fn create_in(tx: &mut db::Conn, ctx: &Ctx, data: SaleInput) -> CoreResult<String> {
+    create_with(tx, ctx, data, false).await
+}
+
+/// `historical`: venda antiga vinda de planilha; o vendedor pode já ter sido desativado.
+pub(crate) async fn create_with(
+    tx: &mut db::Conn,
+    ctx: &Ctx,
+    data: SaleInput,
+    historical: bool,
+) -> CoreResult<String> {
     let mut v = Validator::default();
     v.check(
         PAYMENT_METHODS.contains(&data.payment_method.as_str()),
@@ -136,7 +146,7 @@ pub(crate) async fn create_in(tx: &mut db::Conn, ctx: &Ctx, data: SaleInput) -> 
         .clone()
         .unwrap_or_else(|| ctx.user.id.clone());
     let seller = users_repo::get(tx, &seller_id).await?;
-    if !seller.is_some_and(|s| s.is_active) {
+    if !seller.is_some_and(|s| s.is_active || (historical && !s.pending)) {
         return Err(CoreError::field(
             "seller_id",
             "Vendedor inválido ou inativo",

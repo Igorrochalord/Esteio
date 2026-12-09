@@ -13,7 +13,7 @@ O projeto avança em fases. Ao fim de cada fase, `make check` precisa estar verd
 | 5 | Ordens de serviço: quadro (arrastar entre etapas) e lista, serviços e peças, técnico e prazos, linha do tempo, faturar (venda + estoque + financeiro), imprimir OS | em validação |
 | 6a | Base de integrações online (ADR 0003): fila tolerante a falta de internet, credenciais cifradas, tela Integrações, indicador de conexão | em validação |
 | 6b | PIX na venda (Mercado Pago, Asaas, Efí): QR Code e baixa automática ao confirmar o pagamento | em validação |
-| — | Ajustes: aviso de PIX recebido, tempo do Simulador em segundos/minutos, importar vendas de planilha (venda completa, uma linha por item), idiomas por pessoa (português, inglês, espanhol) | em validação |
+| — | Ajustes: aviso de PIX recebido, tempo do Simulador em segundos/minutos, importar vendas de planilha (venda completa, uma linha por item), idiomas por pessoa (português, inglês, espanhol), unidades kit/serv, importar pessoas (senha provisória com troca obrigatória) e clientes, vendedor reconhecido pelo nome na importação de vendas, PDF "Análise geral" e PDF do financeiro nas cores da empresa, relatório para a contabilidade (PDF + Excel) | em validação |
 | 6c | NFS-e pelo Emissor Nacional (gov.br; certificado A1) | — |
 | 6d | Marketplaces e loja virtual: pedidos viram vendas e baixam o estoque | — |
 | 7 | Planos e cobrança (limites já definidos em `plans.rs`; servidor de licença) | — |

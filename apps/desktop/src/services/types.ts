@@ -24,6 +24,8 @@ export interface User {
   last_login_at: string | null;
   /** idioma da interface; null = ainda não escolheu */
   language: "pt-BR" | "en" | "es" | null;
+  /** entrou com senha provisória: precisa trocar antes de usar o sistema */
+  must_change_password: boolean;
   created_at: string;
 }
 
@@ -311,7 +313,7 @@ export interface ImportPreview {
   sample: string[][];
   total_rows: number;
   /** campo → coluna sugerida (campos de produto ou de venda, conforme a prévia) */
-  suggested: Partial<Record<ImportField | SalesImportField, number>>;
+  suggested: Partial<Record<string, number>>;
 }
 
 export type SalesImportField =

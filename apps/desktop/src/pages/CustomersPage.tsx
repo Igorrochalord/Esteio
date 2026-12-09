@@ -5,10 +5,11 @@ import { DataGrid, type CellValue, type GridColumn } from "../components/DataGri
 import { Dialog } from "../components/Dialog";
 import { Field } from "../components/Field";
 import { Notice } from "../components/Notice";
+import { SheetImportWizard } from "../components/SheetImport";
 import { useAsync } from "../hooks/useAsync";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
-import { customersApi, type CustomerInput } from "../services/endpoints";
+import { customersApi, sheetApi, type CustomerInput } from "../services/endpoints";
 import { formatDocument, UF_OPTIONS } from "../services/labels";
 import type { Customer } from "../services/types";
 import { t } from "../i18n";
@@ -18,7 +19,8 @@ type EditableKey = "name" | "document" | "phone" | "email" | "city" | "state" | 
 export function CustomersPage() {
   const { can } = useAuth();
   const canEdit = can("customers", "write");
-  const { data, error, loading, setData } = useAsync(customersApi.list);
+  const { data, error, loading, setData, reload } = useAsync(customersApi.list);
+  const [importing, setImporting] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(() => params.get("novo") === "1" && canEdit);
@@ -63,9 +65,14 @@ export function CustomersPage() {
           <p className="muted">{t("Cadastre cidade e UF para os clientes aparecerem no mapa de vendas.")}</p>
         </div>
         {canEdit && (
-          <button className="btn btn--primary" onClick={() => setCreating(true)}>
-            {t("Novo cliente")}
-          </button>
+          <div className="row">
+            <button className="btn btn--ghost" onClick={() => setImporting(true)}>
+              {t("Importar planilha")}
+            </button>
+            <button className="btn btn--primary" onClick={() => setCreating(true)}>
+              {t("Novo cliente")}
+            </button>
+          </div>
         )}
       </header>
       {error && <Notice tone="error">{error}</Notice>}
@@ -90,6 +97,28 @@ export function CustomersPage() {
           }
         />
       )}
+      <Dialog wide open={importing} title={t("Importar clientes de planilha")} onClose={() => setImporting(false)}>
+        {importing && (
+          <SheetImportWizard
+            kind="customers"
+            fields={[
+              { key: "name", label: t("Nome"), required: true },
+              { key: "document", label: t("CPF/CNPJ") },
+              { key: "phone", label: t("Telefone") },
+              { key: "email", label: t("E-mail") },
+              { key: "city", label: t("Cidade") },
+              { key: "state", label: t("UF") },
+              { key: "notes", label: t("Observações") },
+              { key: "active", label: t("Ativo") },
+            ]}
+            intro={t("Uma linha por cliente. Serve a planilha exportada daqui ou a de outro sistema. Cliente que já existe (mesmo CPF/CNPJ ou, sem documento, mesmo nome) é ignorado; linhas com dado inválido aparecem no fim, com o motivo.")}
+            createdText={(r) => t("{created} cliente(s) importado(s).", { created: r.created })}
+            run={(path, mapping) => sheetApi.importCustomers({ path, mapping })}
+            onDone={reload}
+          />
+        )}
+      </Dialog>
+
       <Dialog wide open={creating} title={t("Novo cliente")} onClose={() => setCreating(false)}>
         {creating && (
           <CustomerForm

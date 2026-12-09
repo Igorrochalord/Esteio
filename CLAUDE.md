@@ -84,7 +84,14 @@ assinatura, roteiro).
 - **Ajustes pós-6b** (aguardando validação): aviso global de PIX pago (`PixPaidAlert`, comando
   `pix_paid_since`), campo `Field::duration` (segundos/minutos) no Simulador, importação de vendas
   (`spreadsheet/sales_import.rs`, cada venda num SAVEPOINT, marca "Importada (ref. X)" evita
-  duplicar), idiomas pt-BR/en/es (migração 0008).
+  duplicar), idiomas pt-BR/en/es (migração 0008). Importar pessoas (`people_import.rs`, senha
+  provisória única) e clientes (`customers_import.rs`); `users.must_change_password` (migração
+  0009) bloqueia o app até a troca (`ForcedPasswordChange` em `RequireAuth`). Venda importada
+  aceita vendedor desativado (`sales::create_with(.., historical)`). PDFs: `components/PrintDoc`
+  (`DocBand`/`DocSection`/`DocFoot`, cores da marca) e `AnalysisPrint` (análise geral dos
+  relatórios: o que mais sai, o que repor, parados no estoque). Financeiro → Contabilidade
+  (`finance/Accounting.tsx`): pacote do período para o contador em PDF e Excel (uma aba por
+  tópico), montado na tela a partir dos comandos financeiros que já existem.
 - Página `/planos`, lembrete a cada 5 min (`PlansNudge`, dono/admin) e tutorial por papel (`Tour`):
   ao criar telas novas, acrescente o passo correspondente em `stepsFor()` do `Tour.tsx`.
 - Release automática: push na `main` com `feat`/`fix` desde a última tag `vX.Y.Z` → o CI calcula a

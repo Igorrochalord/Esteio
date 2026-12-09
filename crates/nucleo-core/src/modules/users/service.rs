@@ -73,6 +73,7 @@ pub async fn create(ctx: &Ctx, data: UserCreate) -> CoreResult<User> {
         pending: false,
         last_login_at: None,
         language: None,
+        must_change_password: true,
         created_at: now.clone(),
         updated_at: now,
         deleted_at: None,
@@ -205,6 +206,7 @@ pub async fn register(core: &Core, data: RegisterInput) -> CoreResult<()> {
         pending: true,
         last_login_at: None,
         language: None,
+        must_change_password: false,
         created_at: now.clone(),
         updated_at: now,
         deleted_at: None,
@@ -308,6 +310,7 @@ pub async fn reset_password(ctx: &Ctx, user_id: &str, password: String) -> CoreR
         ));
     }
     user.password_hash = security::hash_password(password).await?;
+    user.must_change_password = true;
     user.updated_at = db::now();
     repository::update(&mut tx, &user).await?;
     // a senha nunca vai para o histórico; registra só o fato
@@ -322,6 +325,103 @@ pub async fn reset_password(ctx: &Ctx, user_id: &str, password: String) -> CoreR
     audit::record(&mut tx, &ctx.inst, entry).await?;
     tx.commit().await?;
     Ok(())
+}
+
+/// A própria pessoa troca a senha (obrigatório depois de uma senha provisória).
+pub async fn change_password(ctx: &Ctx, current: String, new: String) -> CoreResult<User> {
+    let n = new.chars().count();
+    let mut v = Validator::default();
+    v.check(
+        (8..=128).contains(&n),
+        "new_password",
+        "A senha precisa ter pelo menos 8 caracteres",
+    );
+    v.check(
+        new != current,
+        "new_password",
+        "Escolha uma senha diferente da atual",
+    );
+    v.finish()?;
+    let mut tx = ctx.db.begin().await?;
+    let mut user = repository::get(&mut tx, &ctx.user.id)
+        .await?
+        .ok_or_else(|| CoreError::NotFound("Usuário não encontrado".into()))?;
+    if !security::verify_password(current, Some(user.password_hash.clone())).await {
+        return Err(CoreError::field(
+            "current_password",
+            "Senha atual incorreta",
+        ));
+    }
+    user.password_hash = security::hash_password(new).await?;
+    user.must_change_password = false;
+    user.updated_at = db::now();
+    repository::update(&mut tx, &user).await?;
+    // a senha nunca vai para o histórico; registra só o fato
+    let entry = Entry {
+        actor_id: Some(&user.id),
+        action: "user.password_change",
+        entity: "user",
+        entity_id: Some(&user.id),
+        before: None,
+        after: None,
+    };
+    audit::record(&mut tx, &ctx.inst, entry).await?;
+    tx.commit().await?;
+    Ok(user)
+}
+
+/// Pessoa vinda de planilha, com senha provisória já cifrada (a mesma para todas).
+/// Devolve `None` se o e-mail já está cadastrado.
+pub(crate) async fn import_in(
+    tx: &mut db::Conn,
+    ctx: &Ctx,
+    name: &str,
+    email: &str,
+    role: Role,
+    active: bool,
+    password_hash: &str,
+) -> CoreResult<Option<User>> {
+    let mut v = Validator::default();
+    v.check(
+        validate::len_between(name, 2, 200),
+        "name",
+        "Informe o nome (2 a 200 letras)",
+    );
+    let email = validate::email(email);
+    v.check(email.is_some(), "email", "E-mail inválido");
+    v.check(assignable(role.as_str()), "role", "Papel inválido");
+    v.finish()?;
+    let email = email.unwrap_or_default();
+    if repository::find_by_email(tx, &email).await?.is_some() {
+        return Ok(None);
+    }
+    let now = db::now();
+    let user = User {
+        id: db::new_id(),
+        name: name.trim().to_owned(),
+        email,
+        password_hash: password_hash.to_owned(),
+        role: role.as_str().into(),
+        is_active: active,
+        pending: false,
+        last_login_at: None,
+        language: None,
+        must_change_password: true,
+        created_at: now.clone(),
+        updated_at: now,
+        deleted_at: None,
+    };
+    repository::insert(tx, &ctx.inst, &user).await?;
+    let entry = Entry {
+        actor_id: Some(&ctx.user.id),
+        action: "user.create",
+        entity: "user",
+        entity_id: Some(&user.id),
+        before: None,
+        after: Some(audit::snapshot(&user)),
+    };
+    audit::record(tx, &ctx.inst, entry).await?;
+    Ok(Some(user))
 }
 
 /// Idiomas da interface.

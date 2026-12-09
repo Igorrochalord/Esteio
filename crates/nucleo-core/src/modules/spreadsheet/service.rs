@@ -253,6 +253,48 @@ pub(super) fn read_table(path: &Path) -> CoreResult<Vec<Vec<String>>> {
     Ok(rows)
 }
 
+/// Célula do campo mapeado, sem espaços nas pontas; vazia = `None`.
+pub(super) fn cell(
+    mapping: &BTreeMap<String, usize>,
+    row: &[String],
+    field: &str,
+) -> Option<String> {
+    mapping
+        .get(field)
+        .and_then(|&i| row.get(i))
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+}
+
+/// Sim/não escrito do jeito que vier ("Ativo", "inativa", "sim", "x"…). `None` = não entendi.
+pub(super) fn parse_yes_no(raw: &str) -> Option<bool> {
+    let n = normalize(raw);
+    let neg = [
+        "nao",
+        "n",
+        "no",
+        "false",
+        "0",
+        "inativo",
+        "inativa",
+        "desativado",
+        "desativada",
+        "bloqueado",
+        "bloqueada",
+        "inactive",
+    ];
+    let pos = [
+        "sim", "s", "yes", "true", "1", "x", "ativo", "ativa", "active", "ok",
+    ];
+    if neg.contains(&n.as_str()) {
+        Some(false)
+    } else if pos.contains(&n.as_str()) {
+        Some(true)
+    } else {
+        None
+    }
+}
+
 /// Minúsculas e sem acento, para comparar cabeçalhos.
 pub(super) fn normalize(s: &str) -> String {
     s.trim()
@@ -310,7 +352,7 @@ const ALIASES: [(&str, &[&str]); 9] = [
     ),
 ];
 
-fn suggest(headers: &[String], aliases: &[(&str, &[&str])]) -> BTreeMap<String, usize> {
+pub(super) fn suggest(headers: &[String], aliases: &[(&str, &[&str])]) -> BTreeMap<String, usize> {
     let norm: Vec<String> = headers.iter().map(|h| normalize(h)).collect();
     let mut taken = vec![false; headers.len()];
     let mut out = BTreeMap::new();
@@ -338,12 +380,15 @@ fn suggest(headers: &[String], aliases: &[(&str, &[&str])]) -> BTreeMap<String, 
     out
 }
 
-/// Prévia da planilha. `kind`: "products" (padrão) ou "sales", para sugerir as colunas.
+/// Prévia da planilha. `kind`: "products" (padrão), "sales", "people" ou "customers", para
+/// sugerir as colunas.
 pub fn preview(path: &Path, kind: Option<&str>) -> CoreResult<ImportPreview> {
     let rows = read_table(path)?;
     let headers = rows[0].clone();
     let suggested = match kind {
         Some("sales") => suggest(&headers, &super::sales_import::SALE_ALIASES),
+        Some("people") => suggest(&headers, &super::people_import::ALIASES),
+        Some("customers") => suggest(&headers, &super::customers_import::ALIASES),
         _ => suggest(&headers, &ALIASES),
     };
     Ok(ImportPreview {

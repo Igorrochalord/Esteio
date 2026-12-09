@@ -11,9 +11,10 @@ import { EntriesTab } from "./Entries";
 import { CashFlowReport, DreReport } from "./FinReports";
 import { AccountsTab, CategoriesTab } from "./Setup";
 import { StatementTab } from "./Statement";
+import { AccountingTab } from "./Accounting";
 import { t } from "../../i18n";
 
-type Tab = "overview" | "receber" | "pagar" | "extrato" | "fluxo" | "dre" | "contas" | "categorias";
+type Tab = "overview" | "receber" | "pagar" | "extrato" | "fluxo" | "dre" | "contabil" | "contas" | "categorias";
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: t("Visão geral") },
   { key: "receber", label: t("A receber") },
@@ -21,6 +22,7 @@ const TABS: { key: Tab; label: string }[] = [
   { key: "extrato", label: t("Extrato") },
   { key: "fluxo", label: t("Fluxo de caixa") },
   { key: "dre", label: t("DRE") },
+  { key: "contabil", label: t("Contabilidade") },
   { key: "contas", label: t("Contas") },
   { key: "categorias", label: t("Categorias") },
 ];
@@ -59,6 +61,7 @@ export function FinancePage() {
         {tab === "extrato" && <StatementTab accounts={accounts ?? []} categories={categories ?? []} onChanged={() => void changed()} />}
         {tab === "fluxo" && <CashFlowReport />}
         {tab === "dre" && <DreReport />}
+        {tab === "contabil" && <AccountingTab />}
         {tab === "contas" && <AccountsTab accounts={accounts ?? []} onChanged={changed} />}
         {tab === "categorias" && <CategoriesTab categories={categories ?? []} onChanged={async () => { await reloadCategories(); }} />}
       </div>

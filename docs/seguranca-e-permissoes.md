@@ -11,6 +11,11 @@
 - **Esqueci a senha:** um administrador define uma senha provisória em Pessoas → "Redefinir senha".
   Ninguém redefine a própria senha por ali, e só o proprietário redefine a do proprietário.
   O histórico registra o fato, nunca a senha.
+- **Senha provisória:** quem é criado por um administrador, importado de planilha (Pessoas →
+  "Importar planilha", uma senha para todos, padrão `segredo2026`) ou tem a senha redefinida
+  entra com `must_change_password` e só usa o sistema depois de criar a própria senha (a tela
+  bloqueia; `users::change_password` confere a senha atual e exige uma diferente). Qualquer
+  pessoa troca a própria senha pelo ícone de chave no menu.
 - O e-mail é único (sem diferenciar maiúsculas) e é gravado em minúsculas.
 - As senhas usam **argon2**. A verificação roda fora do executor async e leva o mesmo tempo
   quando o e-mail não existe, para não revelar quais e-mails estão cadastrados.

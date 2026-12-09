@@ -2,15 +2,18 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router";
 
 import { useAuth } from "../hooks/useAuth";
+import { ForcedPasswordChange } from "./ChangePassword";
 import type { Level, Module } from "../services/types";
 import { t } from "../i18n";
 
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
+  const { status, me } = useAuth();
   const location = useLocation();
   if (status === "loading") return <div className="splash">{t("Carregando…")}</div>;
   if (status === "setup") return <Navigate to="/onboarding" replace />;
   if (status === "anonymous") return <Navigate to="/login" replace state={{ from: location }} />;
+  // senha provisória: só entra no sistema depois de criar a própria
+  if (me?.user.must_change_password) return <ForcedPasswordChange />;
   return <>{children}</>;
 }
 

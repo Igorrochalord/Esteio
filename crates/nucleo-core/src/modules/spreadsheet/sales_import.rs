@@ -210,7 +210,8 @@ struct Group {
 struct Lookups {
     products: HashMap<String, Option<String>>,
     customers: HashMap<String, String>,
-    sellers: HashMap<String, Option<String>>,
+    /// pessoas que podem constar como vendedor: (id, nome normalizado, e-mail); carregadas uma vez
+    people: Option<Vec<(String, String, String)>>,
 }
 
 async fn find_product(
@@ -236,25 +237,53 @@ async fn find_product(
     Ok(id)
 }
 
+/// Vendedor pelo e-mail, pelo nome (sem diferença de acento e maiúsculas) ou só pelo primeiro
+/// nome ("Ana" → "Ana Souza") quando ele não se repete. Inclui quem já foi desativado: a
+/// planilha pode ter vendas antigas.
 async fn find_seller(
     conn: &mut Conn,
     cache: &mut Lookups,
     key: &str,
 ) -> CoreResult<Option<String>> {
-    let k = key.trim().to_lowercase();
-    if let Some(hit) = cache.sellers.get(&k) {
-        return Ok(hit.clone());
+    if cache.people.is_none() {
+        let rows: Vec<(String, String, String)> = sqlx::query_as(
+            "SELECT id, name, lower(email) FROM users
+             WHERE deleted_at IS NULL AND pending = 0
+             ORDER BY is_active DESC, name",
+        )
+        .fetch_all(&mut *conn)
+        .await?;
+        cache.people = Some(
+            rows.into_iter()
+                .map(|(id, name, email)| (id, normalize(&name), email))
+                .collect(),
+        );
     }
-    let id: Option<String> = sqlx::query_scalar(
-        "SELECT id FROM users
-         WHERE deleted_at IS NULL AND is_active = 1 AND (lower(name) = ?1 OR lower(email) = ?1)
-         LIMIT 1",
-    )
-    .bind(&k)
-    .fetch_optional(&mut *conn)
-    .await?;
-    cache.sellers.insert(k, id.clone());
-    Ok(id)
+    let people = cache.people.as_deref().unwrap_or_default();
+    Ok(match_person(people, key))
+}
+
+fn match_person(people: &[(String, String, String)], key: &str) -> Option<String> {
+    let email = key.trim().to_lowercase();
+    let k = normalize(key);
+    if k.is_empty() {
+        return None;
+    }
+    if let Some((id, ..)) = people
+        .iter()
+        .find(|(_, name, mail)| *mail == email || *name == k)
+    {
+        return Some(id.clone());
+    }
+    // começo do nome ("Ana" ou "Ana S"), só se for de uma pessoa só
+    let prefix = format!("{k} ");
+    let mut hits = people
+        .iter()
+        .filter(|(_, name, _)| name.starts_with(&prefix));
+    match (hits.next(), hits.next()) {
+        (Some((id, ..)), None) => Some(id.clone()),
+        _ => None,
+    }
 }
 
 /// Cliente achado ou criado agora; entra no cache só se a venda for gravada (um cliente
@@ -390,7 +419,12 @@ async fn build_sale(
             find_seller(conn, cache, &raw)
                 .await
                 .map_err(|e| (*first_line, e))?
-                .ok_or_else(|| fail(*first_line, format!("Vendedor não encontrado: \"{raw}\"")))?,
+                .ok_or_else(|| {
+                    fail(
+                        *first_line,
+                        format!("Vendedor não encontrado: \"{raw}\". Cadastre a pessoa em Pessoas (ou importe a planilha de funcionários)."),
+                    )
+                })?,
         ),
     };
     let customer = match (get(first, "customer"), get(first, "customer_document")) {
@@ -529,7 +563,7 @@ pub async fn import_sales(ctx: &Ctx, req: SalesImportRequest) -> CoreResult<Sale
             .execute(&mut *tx)
             .await?;
         let outcome = match build_sale(&mut tx, ctx, &mut cache, &req, group).await {
-            Ok((input, customer)) => sales::create_in(&mut tx, ctx, input)
+            Ok((input, customer)) => sales::create_with(&mut tx, ctx, input, true)
                 .await
                 .map(|_| customer)
                 .map_err(|e| (first_line, e)),
@@ -589,6 +623,35 @@ pub async fn import_sales(ctx: &Ctx, req: SalesImportRequest) -> CoreResult<Sale
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sellers_by_name_email_or_first_name() {
+        let people = vec![
+            (
+                "1".to_owned(),
+                normalize("Ana Souza"),
+                "ana@loja.com".to_owned(),
+            ),
+            (
+                "2".to_owned(),
+                normalize("João Lima"),
+                "joao@loja.com".to_owned(),
+            ),
+            (
+                "3".to_owned(),
+                normalize("João Pedro"),
+                "jp@loja.com".to_owned(),
+            ),
+        ];
+        let m = |k: &str| match_person(&people, k);
+        assert_eq!(m("ANA SOUZA").as_deref(), Some("1"));
+        assert_eq!(m("  ana  souza ").as_deref(), Some("1"));
+        assert_eq!(m("Ana").as_deref(), Some("1"));
+        assert_eq!(m("JP@loja.com").as_deref(), Some("3"));
+        assert_eq!(m("Joao Lima").as_deref(), Some("2"), "sem acento");
+        assert_eq!(m("João"), None, "dois Joões: ambíguo");
+        assert_eq!(m("Maria"), None);
+    }
 
     #[test]
     fn dates_in_local_time() {

@@ -18,7 +18,7 @@ const LABEL: Record<SalesImportField, string> = {
   sale_ref: t("Nº da venda (junta os itens)"),
   date: t("Data da venda"),
   payment: t("Forma de pagamento"),
-  customer: "Cliente (nome)",
+  customer: t("Cliente (nome)"),
   customer_document: t("CPF/CNPJ do cliente"),
   seller: t("Vendedor (nome ou e-mail)"),
   notes: t("Observação"),

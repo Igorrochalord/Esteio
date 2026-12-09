@@ -3,10 +3,13 @@ import { useState, type FormEvent } from "react";
 import { Dialog } from "../components/Dialog";
 import { Field } from "../components/Field";
 import { Notice } from "../components/Notice";
+import { SheetImportWizard } from "../components/SheetImport";
+import { save } from "@tauri-apps/plugin-dialog";
 import { useAsync } from "../hooks/useAsync";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
-import { usersApi } from "../services/endpoints";
+import { sheetApi, usersApi } from "../services/endpoints";
+import { isoDay } from "../services/format";
 import { formatDateTime, ROLE_LABEL } from "../services/labels";
 import type { Role, User } from "../services/types";
 import { t } from "../i18n";
@@ -21,6 +24,45 @@ export function UsersPage() {
   const [resetting, setResetting] = useState<User | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [tempPassword, setTempPassword] = useState("segredo2026");
+
+  /** Mesmas colunas da tabela; a planilha volta pela importação. */
+  async function exportXlsx() {
+    setActionError(null);
+    setNotice(null);
+    let path: string | null;
+    try {
+      path = await save({
+        defaultPath: `${t("Pessoas")}-${isoDay(new Date())}.xlsx`,
+        filters: [{ name: t("Planilha do Excel"), extensions: ["xlsx"] }],
+      });
+    } catch {
+      setActionError(t("Não foi possível abrir a janela para escolher onde salvar a planilha."));
+      return;
+    }
+    if (!path) return;
+    if (!/\.xlsx$/i.test(path)) path += ".xlsx";
+    const text = (label: string) => ({ label, kind: "text" as const });
+    try {
+      await sheetApi.exportXlsx(path, [
+        {
+          name: t("Pessoas"),
+          columns: [text(t("Nome")), text(t("E-mail")), text(t("Papel")), text(t("Último acesso")), text(t("Situação"))],
+          rows: members.map((u) => [
+            u.name,
+            u.email,
+            ROLE_LABEL[u.role],
+            u.last_login_at ? formatDateTime(u.last_login_at) : "",
+            u.is_active ? t("Ativo") : t("Desativado"),
+          ]),
+        },
+      ]);
+      setNotice(t("Exportado: {path}", { path }));
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e.message : t("Não foi possível exportar."));
+    }
+  }
 
   async function act(action: () => Promise<unknown>, done: string) {
     setActionError(null);
@@ -49,11 +91,21 @@ export function UsersPage() {
           <h1>{t("Pessoas")}</h1>
           <p className="muted">{t("Quem acessa o sistema e o que cada um pode fazer.")}</p>
         </div>
-        {canManage && (
-          <button className="btn btn--primary" onClick={() => setCreating(true)}>
-            {t("Adicionar pessoa")}
+        <div className="row">
+          <button className="btn btn--ghost" onClick={() => void exportXlsx()} disabled={!members.length}>
+            {t("Exportar Excel")}
           </button>
-        )}
+          {canManage && (
+            <button className="btn btn--ghost" onClick={() => setImporting(true)}>
+              {t("Importar planilha")}
+            </button>
+          )}
+          {canManage && (
+            <button className="btn btn--primary" onClick={() => setCreating(true)}>
+              {t("Adicionar pessoa")}
+            </button>
+          )}
+        </div>
       </header>
 
       {(error || actionError) && <Notice tone="error">{error ?? actionError}</Notice>}
@@ -148,6 +200,32 @@ export function UsersPage() {
               setNotice(t("Senha de {name} redefinida. Repasse a senha provisória para a pessoa.", { name: resetting.name }));
               setResetting(null);
             }} />
+        )}
+      </Dialog>
+
+      <Dialog wide open={importing} title={t("Importar pessoas de planilha")} onClose={() => setImporting(false)}>
+        {importing && (
+          <SheetImportWizard
+            kind="people"
+            fields={[
+              { key: "name", label: t("Nome"), required: true },
+              { key: "email", label: t("E-mail"), required: true },
+              { key: "role", label: t("Papel") },
+              { key: "status", label: t("Situação") },
+            ]}
+            intro={t("Uma linha por pessoa, no formato da planilha exportada daqui (Nome, E-mail, Papel, Último acesso, Situação). Papel: Administrador ou Usuário (vazio = Usuário). Quem já está cadastrado (mesmo e-mail) é ignorado.")}
+            extra={
+              <Field label={t("Senha provisória de todos")} type="text" required minLength={8} autoComplete="off"
+                hint={t("Cada pessoa entra com esta senha e é obrigada a criar a sua no primeiro acesso.")}
+                value={tempPassword} onChange={(e) => setTempPassword(e.target.value)} />
+            }
+            ready={tempPassword.length >= 8}
+            createdText={(r) =>
+              t("{created} pessoa(s) importada(s). Senha provisória: {password}", { created: r.created, password: tempPassword })
+            }
+            run={(path, mapping) => sheetApi.importPeople({ path, mapping, password: tempPassword })}
+            onDone={reload}
+          />
         )}
       </Dialog>
 

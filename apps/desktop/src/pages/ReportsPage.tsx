@@ -1,6 +1,7 @@
 import { Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { AnalysisPrint } from "../components/AnalysisPrint";
 import { BarList, BrazilTileMap, ColumnChart, StatTile } from "../components/charts";
 import { DataGrid, type GridColumn } from "../components/DataGrid";
 import { Notice } from "../components/Notice";
@@ -9,7 +10,6 @@ import { useAsync } from "../hooks/useAsync";
 import { reportsApi } from "../services/endpoints";
 import { date, int, money, moneyShort, pct, pctChange, qty, toNum, tzOffset } from "../services/format";
 import { PAYMENT_LABEL } from "../services/labels";
-import { useAuth } from "../hooks/useAuth";
 import {
   comparePeriod,
   periodBounds,
@@ -48,7 +48,6 @@ export function ReportsPage() {
   const [group, setGroup] = useState<Group>("auto");
   const [tab, setTab] = useState<Tab>("sales");
   const [compareMode, setCompareMode] = useState<CompareMode>("previous");
-  const { me } = useAuth();
   const days = periodDays(period);
   const effective = group === "auto" ? (days <= 62 ? "day" : days <= 200 ? "week" : "month") : group;
   const query: ReportQuery = useMemo(
@@ -61,7 +60,8 @@ export function ReportsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [previous?.from, previous?.to, effective],
   );
-  const tabLabel = TABS.find((tb) => tb.key === tab)?.label ?? "";
+  const [printing, setPrinting] = useState(false);
+  const [printError, setPrintError] = useState<string | null>(null);
 
   return (
     <div className="page page--wide">
@@ -72,14 +72,34 @@ export function ReportsPage() {
             {t("Vendas canceladas ficam fora dos totais. Toda tabela pode ser exportada para o Excel.")}
           </p>
         </div>
-        <button className="btn btn--ghost no-print" onClick={() => window.print()} title={t("Abre a impressão; escolha “Salvar como PDF” para gerar o arquivo")}>
-          <Printer size={16} aria-hidden />{" "}{t("Imprimir / PDF")}
+        <button
+          className="btn btn--ghost no-print"
+          disabled={printing}
+          onClick={() => {
+            setPrintError(null);
+            setPrinting(true);
+          }}
+          title={t("Gera a análise geral do período (vendas, produtos que mais saem, o que repor). Na impressão, escolha “Salvar como PDF”.")}
+        >
+          <Printer size={16} aria-hidden />{" "}{printing ? t("Preparando PDF…") : t("Análise geral (PDF)")}
         </button>
       </header>
-      <div className="print-only print-header">
-        <strong>{me?.company.name}</strong>{" "}{t("· Relatório de {valor} · {valor2} a {valor3}", { valor: tabLabel.toLowerCase(), valor2: date(`${period.from}T12:00:00`), valor3: date(`${period.to}T12:00:00`) })}
-        {previous && <>{" "}{t("· comparado com {valor} a {valor2}", { valor: date(`${previous.from}T12:00:00`), valor2: date(`${previous.to}T12:00:00`) })}</>}
-      </div>
+      {printError && <Notice tone="error">{printError}</Notice>}
+      {printing && (
+        <AnalysisPrint
+          query={query}
+          prevQuery={prevQuery}
+          period={period}
+          previous={previous}
+          days={days}
+          periodLabel={periodLabel}
+          onDone={() => setPrinting(false)}
+          onError={(m) => {
+            setPrintError(m);
+            setPrinting(false);
+          }}
+        />
+      )}
 
       <div className="filters">
         <PeriodPicker value={period} onChange={setPeriod} />
