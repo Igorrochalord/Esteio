@@ -5,6 +5,7 @@ import { pixApi } from "../services/endpoints";
 import { dateTime, money } from "../services/format";
 import type { PixCharge } from "../services/types";
 import { Dialog } from "./Dialog";
+import { t } from "../i18n";
 
 /** De quanto em quanto tempo procura PIX pagos (a fila confere a cada 15 s). */
 const POLL_MS = 5000;
@@ -38,10 +39,10 @@ export function PixPaidAlert({ enabled }: { enabled: boolean }) {
         // sem permissão ou sem conexão com o núcleo: tenta de novo na próxima rodada
       }
     };
-    const t = window.setInterval(tick, POLL_MS);
+    const timer = window.setInterval(tick, POLL_MS);
     return () => {
       alive = false;
-      window.clearInterval(t);
+      window.clearInterval(timer);
     };
   }, [enabled]);
 
@@ -49,28 +50,27 @@ export function PixPaidAlert({ enabled }: { enabled: boolean }) {
   const close = () => setQueue((q) => q.slice(1));
 
   return (
-    <Dialog open={!!current} title="PIX recebido" onClose={close}>
+    <Dialog open={!!current} title={t("PIX recebido")} onClose={close}>
       {current && (
         <div className="stack">
           <div className="pix-paid">
             <CheckCircle2 aria-hidden />
             <div>
               <strong>
-                Venda nº {current.sale_number} paga: {money(current.amount)}
+                {t("Venda nº {sale_number} paga: {amount}", { sale_number: current.sale_number, amount: money(current.amount) })}
               </strong>
               <p className="muted">
-                {current.provider_name}
-                {current.paid_at ? ` · ${dateTime(current.paid_at)}` : ""} · baixa feita no financeiro.
+                {t("{provider_name}{valor} · baixa feita no financeiro.", { provider_name: current.provider_name, valor: current.paid_at ? ` · ${dateTime(current.paid_at)}` : "" })}
               </p>
             </div>
           </div>
           {current.sandbox && (
-            <p className="pix-sandbox">Ambiente de teste: este pagamento é fictício.</p>
+            <p className="pix-sandbox">{t("Ambiente de teste: este pagamento é fictício.")}</p>
           )}
           <div className="row row--end">
-            {queue.length > 1 && <span className="muted">Mais {queue.length - 1} pagamento(s) recebido(s)</span>}
+            {queue.length > 1 && <span className="muted">{t("Mais {length} pagamento(s) recebido(s)", { length: queue.length - 1 })}</span>}
             <button type="button" className="btn btn--primary" onClick={close}>
-              OK
+              {t("OK")}
             </button>
           </div>
         </div>

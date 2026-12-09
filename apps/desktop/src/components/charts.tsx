@@ -1,5 +1,6 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { t } from "../i18n";
 
 /**
  * Gráficos em SVG, sem biblioteca. Regras (skill dataviz): uma série por gráfico na escala
@@ -72,7 +73,7 @@ export function ColumnChart({
   axisFormat,
   height = 220,
   ariaLabel,
-  legend = ["Período atual", "Período anterior"],
+  legend = [t("Período atual"), t("Período anterior")],
 }: {
   data: ColumnDatum[];
   format: (v: number) => string;
@@ -95,7 +96,7 @@ export function ColumnChart({
   const barW = compare ? Math.max(2, Math.min(12, band * 0.32)) : Math.max(2, Math.min(24, band * 0.62));
   const y = (v: number) => pad.top + plotH - (v / top) * plotH;
   const ticks: number[] = [];
-  for (let t = 0; t <= top + step / 2; t += step) ticks.push(t);
+  for (let tick = 0; tick <= top + step / 2; tick += step) ticks.push(tick);
   // rótulos do eixo X sem encavalar: no máximo um a cada ~56px
   const every = Math.max(1, Math.ceil(56 / band));
   const fmtAxis = axisFormat ?? format;
@@ -110,7 +111,7 @@ export function ColumnChart({
         <>
           <strong>{format(d.value)}</strong>
           <span>{d.label}</span>
-          {d.previous != null && <span>{legend[1].toLowerCase()}: {format(d.previous)}</span>}
+          {d.previous != null && <span>{t("{valor}: {previous}", { valor: legend[1].toLowerCase(), previous: format(d.previous) })}</span>}
           {d.detail}
         </>
       ),
@@ -124,11 +125,11 @@ export function ColumnChart({
   return (
     <div className="chart" ref={ref}>
       <svg width={width} height={height} role="img" aria-label={ariaLabel} onPointerLeave={hide}>
-        {ticks.map((t) => (
-          <g key={t}>
-            <line className="chart-grid" x1={pad.left} x2={width - pad.right} y1={y(t)} y2={y(t)} />
-            <text className="chart-axis" x={pad.left - 8} y={y(t)} dy="0.32em" textAnchor="end">
-              {fmtAxis(t)}
+        {ticks.map((tick) => (
+          <g key={tick}>
+            <line className="chart-grid" x1={pad.left} x2={width - pad.right} y1={y(tick)} y2={y(tick)} />
+            <text className="chart-axis" x={pad.left - 8} y={y(tick)} dy="0.32em" textAnchor="end">
+              {fmtAxis(tick)}
             </text>
           </g>
         ))}
@@ -195,7 +196,7 @@ export function BarList({
   data,
   format,
   ariaLabel,
-  empty = "Sem dados no período.",
+  empty = t("Sem dados no período."),
 }: {
   data: BarDatum[];
   format: (v: number) => string;
@@ -239,10 +240,10 @@ export function CountUp({ value, format }: { value: number; format: (v: number) 
     const origin = from.current;
     let frame = 0;
     const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / 700);
-      const eased = 1 - (1 - t) ** 3;
+      const progress = Math.min(1, (now - start) / 700);
+      const eased = 1 - (1 - progress) ** 3;
       setShown(origin + (value - origin) * eased);
-      if (t < 1) frame = requestAnimationFrame(tick);
+      if (progress < 1) frame = requestAnimationFrame(tick);
       else from.current = value;
     };
     frame = requestAnimationFrame(tick);
@@ -262,7 +263,7 @@ export interface Delta {
 /** Variação com seta + texto (nunca só cor) e cor de status conforme subir ser bom ou ruim. */
 export function DeltaBadge({ delta }: { delta: Delta }) {
   const { pct, upIsGood = true, label = "vs. anterior" } = delta;
-  if (pct == null || !Number.isFinite(pct)) return <span className="delta delta--flat">sem comparação</span>;
+  if (pct == null || !Number.isFinite(pct)) return <span className="delta delta--flat">{t("sem comparação")}</span>;
   const flat = Math.abs(pct) < 0.05;
   const up = pct > 0;
   const tone = flat ? "flat" : up === upIsGood ? "good" : "bad";
@@ -372,7 +373,7 @@ export function BrazilTileMap({
         </>
       ) : (
         <>
-          <strong>Sem vendas</strong>
+          <strong>{t("Sem vendas")}</strong>
           <span>{uf}</span>
         </>
       ),
@@ -393,7 +394,7 @@ export function BrazilTileMap({
                 key={uf}
                 tabIndex={0}
                 role="img"
-                aria-label={`${uf}: ${d ? format(d.value) : "sem vendas"}`}
+                aria-label={`${uf}: ${d ? format(d.value) : t("sem vendas")}`}
                 onPointerEnter={() => show(uf, x, y)}
                 onFocus={() => show(uf, x, y)}
                 onBlur={() => (setTip(null), setHover(null))}
@@ -417,13 +418,13 @@ export function BrazilTileMap({
         <Tooltip tip={tip} />
       </div>
       <div className="scale-legend" aria-hidden>
-        <span className="muted small">menos</span>
+        <span className="muted small">{t("menos")}</span>
         {Array.from({ length: STEPS }, (_, k) => (
           <span key={k} className="scale-step" style={{ background: `var(--map-${k + 1})` }} />
         ))}
-        <span className="muted small">mais · máx. {format(max)}</span>
+        <span className="muted small">{t("mais · máx. {max}", { max: format(max) })}</span>
         <span className="scale-step" style={{ background: "var(--chart-nodata)", marginLeft: "0.75rem" }} />
-        <span className="muted small">sem vendas</span>
+        <span className="muted small">{t("sem vendas")}</span>
       </div>
     </div>
   );

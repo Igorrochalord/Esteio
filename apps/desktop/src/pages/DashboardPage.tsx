@@ -17,14 +17,15 @@ import { useAsync } from "../hooks/useAsync";
 import { useAuth } from "../hooks/useAuth";
 import { financeApi, osApi, productsApi, reportsApi, salesApi, usersApi } from "../services/endpoints";
 import { int, isoDay, localDayStart, money, moneyShort, nextDay, pctChange, qty, toNum, tzOffset } from "../services/format";
+import { t, uiLocale } from "../i18n";
 
 function greeting(): string {
   const h = new Date().getHours();
-  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  return h < 12 ? t("Bom dia") : h < 18 ? t("Boa tarde") : t("Boa noite");
 }
 
 const todayLong = () =>
-  new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  new Intl.DateTimeFormat(uiLocale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
 /** Limites [início, fim) em dias locais. */
 const range = (from: Date, toInclusive: Date) => ({
@@ -79,17 +80,17 @@ export function DashboardPage() {
             <CalendarDays size={14} aria-hidden /> {todayLong()}
           </p>
           <h1>
-            {greeting()}, {firstName}
+            {t("{valor}, {firstName}", { valor: greeting(), firstName })}
           </h1>
           <p className="muted">{me.company.name}</p>
         </div>
       </header>
 
       <div className="quick-actions">
-        {can("sales", "write") && <QuickAction to="/vendas?nova=1" icon={ShoppingCart} label="Nova venda" hint="Registrar uma venda" />}
-        {can("products", "write") && <QuickAction to="/produtos?novo=1" icon={Boxes} label="Novo produto" hint="Cadastrar no catálogo" />}
-        {can("customers", "write") && <QuickAction to="/clientes?novo=1" icon={UserPlus} label="Novo cliente" hint="Cadastrar cliente" />}
-        {canReports && <QuickAction to="/relatorios" icon={BarChart3} label="Relatórios" hint="Vendas, estoque e mapa" />}
+        {can("sales", "write") && <QuickAction to="/vendas?nova=1" icon={ShoppingCart} label={t("Nova venda")} hint={t("Registrar uma venda")} />}
+        {can("products", "write") && <QuickAction to="/produtos?novo=1" icon={Boxes} label={t("Novo produto")} hint={t("Cadastrar no catálogo")} />}
+        {can("customers", "write") && <QuickAction to="/clientes?novo=1" icon={UserPlus} label={t("Novo cliente")} hint={t("Cadastrar cliente")} />}
+        {canReports && <QuickAction to="/relatorios" icon={BarChart3} label={t("Relatórios")} hint={t("Vendas, estoque e mapa")} />}
       </div>
 
       {canReports ? <ManagerView /> : can("sales") ? <MyDayView sellerId={me.user.id} /> : null}
@@ -116,65 +117,65 @@ function ManagerView() {
       <div className="stats">
         <StatTile
           icon={<TrendingUp size={14} aria-hidden />}
-          label="Vendido hoje"
+          label={t("Vendido hoje")}
           count={toNum(today?.totals.total)}
           format={money}
-          delta={today && yesterday ? { ...d(today.totals.total, yesterday.totals.total)!, label: "vs. ontem" } : undefined}
-          hint={today ? `${int(today.totals.count)} venda(s)` : undefined}
+          delta={today && yesterday ? { ...d(today.totals.total, yesterday.totals.total)!, label: t("vs. ontem") } : undefined}
+          hint={today ? t("{v0} venda(s)", { v0: int(today.totals.count) }) : undefined}
         />
         <StatTile
-          label="No mês"
+          label={t("No mês")}
           count={toNum(month?.totals.total)}
           format={money}
-          delta={month && prevMonth ? { ...d(month.totals.total, prevMonth.totals.total)!, label: "vs. mês passado" } : undefined}
-          hint={month ? `${int(month.totals.count)} venda(s)` : undefined}
+          delta={month && prevMonth ? { ...d(month.totals.total, prevMonth.totals.total)!, label: t("vs. mês passado") } : undefined}
+          hint={month ? t("{v0} venda(s)", { v0: int(month.totals.count) }) : undefined}
         />
         <StatTile
-          label="Ticket médio (mês)"
+          label={t("Ticket médio (mês)")}
           count={toNum(month?.totals.avg_ticket)}
           format={money}
-          delta={month && prevMonth ? { ...d(month.totals.avg_ticket, prevMonth.totals.avg_ticket)!, label: "vs. mês passado" } : undefined}
+          delta={month && prevMonth ? { ...d(month.totals.avg_ticket, prevMonth.totals.avg_ticket)!, label: t("vs. mês passado") } : undefined}
         />
         <StatTile
-          label="Lucro bruto (mês)"
+          label={t("Lucro bruto (mês)")}
           count={toNum(month?.totals.profit)}
           format={money}
-          delta={month && prevMonth ? { ...d(month.totals.profit, prevMonth.totals.profit)!, label: "vs. mês passado" } : undefined}
-          hint={month ? `margem ${toNum(month.totals.margin_pct).toLocaleString("pt-BR")}%` : undefined}
+          delta={month && prevMonth ? { ...d(month.totals.profit, prevMonth.totals.profit)!, label: t("vs. mês passado") } : undefined}
+          hint={month ? t("margem {v0}%", { v0: toNum(month.totals.margin_pct).toLocaleString("pt-BR") }) : undefined}
         />
       </div>
 
       <div className="dash-grid">
         <section className="panel">
           <div className="panel-head">
-            <h2>Últimos 30 dias</h2>
-            <Link to="/relatorios" className="small">Ver relatório</Link>
+            <h2>{t("Últimos 30 dias")}</h2>
+            <Link to="/relatorios" className="small">{t("Ver relatório")}</Link>
           </div>
           {last30 ? (
             <ColumnChart
-              ariaLabel="Faturamento dos últimos 30 dias"
+              ariaLabel={t("Faturamento dos últimos 30 dias")}
               height={210}
               data={last30.series.map((p, i) => ({
                 key: p.period,
                 label: `${p.period.slice(8, 10)}/${p.period.slice(5, 7)}`,
                 value: toNum(p.total),
                 previous: prev30 && prev30.series.length === last30.series.length ? toNum(prev30.series[i]?.total) : undefined,
-                detail: <span>{int(p.count)} venda(s)</span>,
+                detail: <span>{t("{count} venda(s)", { count: int(p.count) })}</span>,
               }))}
               format={money}
               axisFormat={moneyShort}
             />
           ) : (
-            <p className="muted">Carregando…</p>
+            <p className="muted">{t("Carregando…")}</p>
           )}
         </section>
         <section className="panel">
           <div className="panel-head">
-            <h2>Mais vendidos no mês</h2>
+            <h2>{t("Mais vendidos no mês")}</h2>
           </div>
           {top ? (
             <BarList
-              ariaLabel="Cinco produtos mais vendidos no mês"
+              ariaLabel={t("Cinco produtos mais vendidos no mês")}
               data={top.products.map((p) => ({
                 key: p.product_id,
                 label: p.name,
@@ -182,10 +183,10 @@ function ManagerView() {
                 note: `${qty(p.qty)} ${p.unit}`,
               }))}
               format={money}
-              empty="Nenhuma venda neste mês ainda."
+              empty={t("Nenhuma venda neste mês ainda.")}
             />
           ) : (
-            <p className="muted">Carregando…</p>
+            <p className="muted">{t("Carregando…")}</p>
           )}
         </section>
       </div>
@@ -200,8 +201,8 @@ function MyDayView({ sellerId }: { sellerId: string }) {
   const total = (data ?? []).reduce((acc, s) => acc + Math.round(toNum(s.total) * 100), 0) / 100;
   return (
     <div className="stats">
-      <StatTile icon={<ShoppingCart size={14} aria-hidden />} label="Suas vendas hoje" count={data?.length ?? 0} format={(v) => int(Math.round(v))} />
-      <StatTile label="Total vendido por você hoje" count={total} format={money} />
+      <StatTile icon={<ShoppingCart size={14} aria-hidden />} label={t("Suas vendas hoje")} count={data?.length ?? 0} format={(v) => int(Math.round(v))} />
+      <StatTile label={t("Total vendido por você hoje")} count={total} format={money} />
     </div>
   );
 }
@@ -224,30 +225,30 @@ function Alerts() {
   const noProducts = can("products", "write") && products != null && products.length === 0;
 
   const items: { key: string; icon: LucideIcon; tone: "warn" | "info"; text: string; action: string; to: string }[] = [];
-  if (pending) items.push({ key: "pending", icon: UserRound, tone: "info", text: `${pending} pedido(s) de acesso aguardando aprovação`, action: "Ver pedidos", to: "/usuarios" });
+  if (pending) items.push({ key: "pending", icon: UserRound, tone: "info", text: t("{pending} pedido(s) de acesso aguardando aprovação", { pending }), action: t("Ver pedidos"), to: "/usuarios" });
   if (low.length)
     items.push({
       key: "low",
       icon: AlertTriangle,
       tone: "warn",
-      text: `${low.length} produto(s) abaixo do estoque mínimo: ${low.slice(0, 3).map((p) => p.name).join(", ")}${low.length > 3 ? "…" : ""}`,
-      action: "Ver produtos",
+      text: t("{length} produto(s) abaixo do estoque mínimo: {v1}{v2}", { length: low.length, v1: low.slice(0, 3).map((p) => p.name).join(", "), v2: low.length > 3 ? "…" : "" }),
+      action: t("Ver produtos"),
       to: "/produtos",
     });
   if (fin?.payable_overdue_count)
-    items.push({ key: "pay", icon: AlertTriangle, tone: "warn", text: `${fin.payable_overdue_count} conta(s) a pagar vencida(s): ${money(fin.payable_overdue)}`, action: "Ver contas", to: "/financeiro" });
+    items.push({ key: "pay", icon: AlertTriangle, tone: "warn", text: t("{payable_overdue_count} conta(s) a pagar vencida(s): {v1}", { payable_overdue_count: fin.payable_overdue_count, v1: money(fin.payable_overdue) }), action: t("Ver contas"), to: "/financeiro" });
   if (fin?.receivable_overdue_count)
-    items.push({ key: "rec", icon: AlertTriangle, tone: "warn", text: `${fin.receivable_overdue_count} conta(s) a receber vencida(s), como fiados: ${money(fin.receivable_overdue)}`, action: "Cobrar", to: "/financeiro" });
-  if (lateOs) items.push({ key: "os-late", icon: AlertTriangle, tone: "warn", text: `${lateOs} ordem(ns) de serviço com a previsão de entrega vencida`, action: "Ver OS", to: "/os" });
-  if (toInvoice) items.push({ key: "os-inv", icon: CircleCheck, tone: "info", text: `${toInvoice} ordem(ns) de serviço concluída(s) aguardando faturamento`, action: "Faturar", to: "/os" });
-  if (noProducts) items.push({ key: "np", icon: Boxes, tone: "info", text: "Cadastre ou importe seus produtos para começar a vender", action: "Ir para produtos", to: "/produtos" });
-  if (noLogo) items.push({ key: "logo", icon: CircleCheck, tone: "info", text: "Envie o logo da empresa para aparecer no sistema", action: "Enviar logo", to: "/empresa" });
+    items.push({ key: "rec", icon: AlertTriangle, tone: "warn", text: t("{receivable_overdue_count} conta(s) a receber vencida(s), como fiados: {v1}", { receivable_overdue_count: fin.receivable_overdue_count, v1: money(fin.receivable_overdue) }), action: t("Cobrar"), to: "/financeiro" });
+  if (lateOs) items.push({ key: "os-late", icon: AlertTriangle, tone: "warn", text: t("{lateOs} ordem(ns) de serviço com a previsão de entrega vencida", { lateOs }), action: t("Ver OS"), to: "/os" });
+  if (toInvoice) items.push({ key: "os-inv", icon: CircleCheck, tone: "info", text: t("{toInvoice} ordem(ns) de serviço concluída(s) aguardando faturamento", { toInvoice }), action: t("Faturar"), to: "/os" });
+  if (noProducts) items.push({ key: "np", icon: Boxes, tone: "info", text: t("Cadastre ou importe seus produtos para começar a vender"), action: t("Ir para produtos"), to: "/produtos" });
+  if (noLogo) items.push({ key: "logo", icon: CircleCheck, tone: "info", text: t("Envie o logo da empresa para aparecer no sistema"), action: t("Enviar logo"), to: "/empresa" });
   if (!items.length) return null;
 
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>Atenção</h2>
+        <h2>{t("Atenção")}</h2>
       </div>
       <ul className="alerts">
         {items.map((i) => (

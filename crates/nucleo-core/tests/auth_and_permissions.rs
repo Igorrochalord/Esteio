@@ -205,3 +205,35 @@ async fn duplicate_email_is_rejected_case_insensitively() {
         Err(CoreError::Conflict(_))
     ));
 }
+
+#[tokio::test]
+async fn each_person_chooses_the_interface_language() {
+    let (_dir, core, me) = onboarded().await;
+    assert_eq!(me.user.language, None, "ainda não escolheu");
+    create_member(&core, "caixa@padaria.com.br", "user").await;
+
+    // quem vende também escolhe o seu, sem permissão especial
+    login_as(&core, "caixa@padaria.com.br").await;
+    let ctx = core.current().await.unwrap();
+    let user = nucleo_core::modules::users::service::set_language(&ctx, "es")
+        .await
+        .unwrap();
+    assert_eq!(user.language.as_deref(), Some("es"));
+    assert!(matches!(
+        nucleo_core::modules::users::service::set_language(&ctx, "fr").await,
+        Err(CoreError::Validation(f)) if f.contains_key("language")
+    ));
+
+    // a escolha é da pessoa: o dono continua sem idioma definido
+    let owner = login_as(&core, OWNER_EMAIL).await;
+    assert_eq!(owner.user.language, None);
+    let again = login_as(&core, "caixa@padaria.com.br").await;
+    assert_eq!(again.user.language.as_deref(), Some("es"));
+
+    let audited: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM audit_logs WHERE action = 'user.language'")
+            .fetch_one(&core.pool())
+            .await
+            .unwrap();
+    assert_eq!(audited, 1);
+}

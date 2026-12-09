@@ -14,6 +14,7 @@ import { date, dateTime, decimalInput, isoDay, money, parseDecimal, qty, toNum, 
 import { OS_STATUS_LABEL, PAYMENT_LABEL } from "../services/labels";
 import type { Customer, OsItem, OsStatus, PaymentMethod, Product, ServiceOrder } from "../services/types";
 import { CustomerForm } from "./CustomersPage";
+import { t } from "../i18n";
 
 // PLANO: ordens de serviço fazem parte do Starter em diante (hoje liberado para todos).
 
@@ -74,49 +75,49 @@ export function ServiceOrdersPage() {
       const o = await osApi.changeStatus(id, to);
       setData((list) => (list ?? []).map((x) => (x.id === id ? { ...o, items: null, events: null } : x)));
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Não foi possível mudar a situação.");
+      setActionError(err instanceof ApiError ? err.message : t("Não foi possível mudar a situação."));
       await reload();
     }
   }
 
   const rows = useMemo(() => (data ?? []).filter((o) => !status || o.status === status), [data, status]);
   const columns: GridColumn<ServiceOrder>[] = [
-    { key: "number", label: "Nº", kind: "number", get: (o) => o.number, width: 60 },
-    { key: "created", label: "Abertura", kind: "datetime", get: (o) => o.created_at },
-    { key: "customer", label: "Cliente", get: (o) => o.customer_name },
-    { key: "equipment", label: "Equipamento / serviço", get: (o) => o.equipment ?? o.reported },
-    { key: "tech", label: "Técnico", get: (o) => o.technician_name ?? "—" },
+    { key: "number", label: t("Nº"), kind: "number", get: (o) => o.number, width: 60 },
+    { key: "created", label: t("Abertura"), kind: "datetime", get: (o) => o.created_at },
+    { key: "customer", label: t("Cliente"), get: (o) => o.customer_name },
+    { key: "equipment", label: t("Equipamento / serviço"), get: (o) => o.equipment ?? o.reported },
+    { key: "tech", label: t("Técnico"), get: (o) => o.technician_name ?? "—" },
     {
       key: "due",
-      label: "Previsão",
+      label: t("Previsão"),
       get: (o) => o.due_date,
       render: (o) => <span className={isLate(o, today) ? "neg" : undefined}>{date(o.due_date ? `${o.due_date}T12:00:00` : null)}</span>,
     },
-    { key: "total", label: "Total", kind: "money", get: (o) => o.total, total: "sum" },
-    { key: "status", label: "Situação", get: (o) => OS_STATUS_LABEL[o.status], render: (o) => <StatusTag status={o.status} /> },
+    { key: "total", label: t("Total"), kind: "money", get: (o) => o.total, total: "sum" },
+    { key: "status", label: t("Situação"), get: (o) => OS_STATUS_LABEL[o.status], render: (o) => <StatusTag status={o.status} /> },
   ];
 
   return (
     <div className="page page--wide">
       <header className="page-header">
         <div>
-          <h1>Ordens de serviço</h1>
-          <p className="muted">Do pedido do cliente ao faturamento: serviços e peças, técnico, prazos e histórico de cada OS.</p>
+          <h1>{t("Ordens de serviço")}</h1>
+          <p className="muted">{t("Do pedido do cliente ao faturamento: serviços e peças, técnico, prazos e histórico de cada OS.")}</p>
         </div>
         {canWrite && (
           <button className="btn btn--primary btn--large" onClick={() => setCreating(true)}>
-            Nova OS
+            {t("Nova OS")}
           </button>
         )}
       </header>
 
       <div className="filters no-print">
-        <div className="seg" role="radiogroup" aria-label="Visualização">
+        <div className="seg" role="radiogroup" aria-label={t("Visualização")}>
           <button type="button" role="radio" aria-checked={view === "quadro"} className={view === "quadro" ? "is-on" : undefined} onClick={() => changeView("quadro")}>
-            <Columns3 size={16} aria-hidden /> Quadro
+            <Columns3 size={16} aria-hidden />{" "}{t("Quadro")}
           </button>
           <button type="button" role="radio" aria-checked={view === "lista"} className={view === "lista" ? "is-on" : undefined} onClick={() => changeView("lista")}>
-            <List size={16} aria-hidden /> Lista
+            <List size={16} aria-hidden />{" "}{t("Lista")}
           </button>
         </div>
       </div>
@@ -126,7 +127,7 @@ export function ServiceOrdersPage() {
       {notice && <Notice tone="success">{notice}</Notice>}
 
       {loading && !data ? (
-        <p className="muted">Carregando…</p>
+        <p className="muted">{t("Carregando…")}</p>
       ) : view === "quadro" ? (
         <Board orders={data ?? []} today={today} canMove={canWrite} onOpen={setOpenId} onMove={move} />
       ) : (
@@ -136,12 +137,12 @@ export function ServiceOrdersPage() {
           rowKey={(o) => o.id}
           onRowOpen={(o) => setOpenId(o.id)}
           rowClass={(o) => (o.status === "cancelada" ? "is-canceled" : undefined)}
-          exportName="Ordens de serviço"
-          emptyText="Nenhuma ordem de serviço."
+          exportName={t("Ordens de serviço")}
+          emptyText={t("Nenhuma ordem de serviço.")}
           initialSort={{ key: "number", dir: "desc" }}
           toolbar={
-            <select aria-label="Situação" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">Todas</option>
+            <select aria-label={t("Situação")} value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="">{t("Todas")}</option>
               {Object.entries(OS_STATUS_LABEL).map(([k, v]) => (
                 <option key={k} value={k}>{v}</option>
               ))}
@@ -150,19 +151,19 @@ export function ServiceOrdersPage() {
         />
       )}
 
-      <Dialog wide open={creating} title="Nova ordem de serviço" onClose={() => setCreating(false)}>
+      <Dialog wide open={creating} title={t("Nova ordem de serviço")} onClose={() => setCreating(false)}>
         {creating && (
           <NewOsForm
             onDone={async (o) => {
               setCreating(false);
-              setNotice(`OS nº ${o.number} aberta para ${o.customer_name}. Adicione serviços e peças no detalhe.`);
+              setNotice(t("OS nº {number} aberta para {customer_name}. Adicione serviços e peças no detalhe.", { number: o.number, customer_name: o.customer_name }));
               await reload();
               setOpenId(o.id);
             }}
           />
         )}
       </Dialog>
-      <Dialog wide open={!!openId} title="Ordem de serviço" onClose={() => setOpenId(null)}>
+      <Dialog wide open={!!openId} title={t("Ordem de serviço")} onClose={() => setOpenId(null)}>
         {openId && (
           <OsDetail
             id={openId}
@@ -223,7 +224,7 @@ function Board({
             >
               <header className="os-col-head">
                 <StatusTag status={s} />
-                <span className="muted small">{list.length} · {money(sum)}</span>
+                <span className="muted small">{t("{length} · {sum}", { length: list.length, sum: money(sum) })}</span>
               </header>
               <ul className="os-cards">
                 {list.map((o) => (
@@ -239,7 +240,7 @@ function Board({
                       onClick={() => onOpen(o.id)}
                     >
                       <span className="os-card-top">
-                        <strong>OS {o.number}</strong>
+                        <strong>{t("OS {number}", { number: o.number })}</strong>
                         <span className="num">{money(o.total)}</span>
                       </span>
                       <span className="os-card-customer">{o.customer_name}</span>
@@ -250,22 +251,22 @@ function Board({
                         )}
                         {o.due_date && (
                           <span className={isLate(o, today) ? "neg" : "muted"}>
-                            <CalendarClock size={13} aria-hidden /> {isLate(o, today) ? "Atrasada · " : ""}{date(`${o.due_date}T12:00:00`)}
+                            <CalendarClock size={13} aria-hidden /> {isLate(o, today) ? t("Atrasada · ") : ""}{date(`${o.due_date}T12:00:00`)}
                           </span>
                         )}
                       </span>
                     </button>
                   </li>
                 ))}
-                {!list.length && <li className="os-empty muted small">Nenhuma OS</li>}
+                {!list.length && <li className="os-empty muted small">{t("Nenhuma OS")}</li>}
               </ul>
             </section>
           );
         })}
       </div>
       <p className="muted small">
-        {canMove ? "Arraste um cartão para mudar a situação, ou abra a OS. " : ""}
-        {recentInvoiced > 0 && (recentInvoiced === 1 ? "A OS faturada está na visualização em lista." : `As ${recentInvoiced} OS faturadas estão na visualização em lista.`)}
+        {canMove ? t("Arraste um cartão para mudar a situação, ou abra a OS. ") : ""}
+        {recentInvoiced > 0 && (recentInvoiced === 1 ? t("A OS faturada está na visualização em lista.") : t("As {recentInvoiced} OS faturadas estão na visualização em lista.", { recentInvoiced }))}
       </p>
     </>
   );
@@ -311,7 +312,7 @@ function NewOsForm({ onDone }: { onDone: (o: ServiceOrder) => Promise<void> }) {
       if (err instanceof ApiError) {
         setFields(err.fields);
         setError(err.message);
-      } else setError("Não foi possível abrir a OS.");
+      } else setError(t("Não foi possível abrir a OS."));
     } finally {
       setBusy(false);
     }
@@ -321,44 +322,44 @@ function NewOsForm({ onDone }: { onDone: (o: ServiceOrder) => Promise<void> }) {
     <form className="stack" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="field">
-        <label htmlFor="os-customer">Cliente</label>
+        <label htmlFor="os-customer">{t("Cliente")}</label>
         <div className="row row--fill">
           <select id="os-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)} aria-invalid={!!fields.customer_id}>
-            <option value="">Escolha…</option>
+            <option value="">{t("Escolha…")}</option>
             {(customers ?? []).filter((c) => c.active).map((c) => (
               <option key={c.id} value={c.id}>{c.name}{c.phone ? ` · ${c.phone}` : ""}</option>
             ))}
           </select>
           {can("customers", "write") && (
-            <button type="button" className="btn btn--ghost" onClick={() => setNewCustomer(true)} aria-label="Novo cliente">+</button>
+            <button type="button" className="btn btn--ghost" onClick={() => setNewCustomer(true)} aria-label={t("Novo cliente")}>+</button>
           )}
         </div>
         {fields.customer_id && <p className="field-error">{fields.customer_id}</p>}
       </div>
-      <Field label="Equipamento ou objeto (opcional)" placeholder="Ex.: Notebook Dell, placa ABC-1234, ar-condicionado da sala" value={equipment} onChange={(e) => setEquipment(e.target.value)} />
+      <Field label={t("Equipamento ou objeto (opcional)")} placeholder={t("Ex.: Notebook Dell, placa ABC-1234, ar-condicionado da sala")} value={equipment} onChange={(e) => setEquipment(e.target.value)} />
       <div className="field">
-        <label htmlFor="os-reported">Problema relatado / pedido do cliente</label>
+        <label htmlFor="os-reported">{t("Problema relatado / pedido do cliente")}</label>
         <textarea id="os-reported" rows={3} required value={reported} onChange={(e) => setReported(e.target.value)} aria-invalid={!!fields.reported} />
         {fields.reported && <p className="field-error">{fields.reported}</p>}
       </div>
       <div className="form-grid">
         <div className="field">
-          <label htmlFor="os-tech">Técnico responsável</label>
+          <label htmlFor="os-tech">{t("Técnico responsável")}</label>
           <select id="os-tech" value={technicianId} onChange={(e) => setTechnicianId(e.target.value)}>
-            <option value="">A definir</option>
-            {(techs ?? []).map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
+            <option value="">{t("A definir")}</option>
+            {(techs ?? []).map((row) => (
+              <option key={row.id} value={row.id}>{row.name}</option>
             ))}
           </select>
         </div>
-        <Field label="Agendada para" type="date" value={scheduled} onChange={(e) => setScheduled(e.target.value)} error={fields.scheduled_date} />
-        <Field label="Previsão de entrega" type="date" value={due} onChange={(e) => setDue(e.target.value)} error={fields.due_date} />
+        <Field label={t("Agendada para")} type="date" value={scheduled} onChange={(e) => setScheduled(e.target.value)} error={fields.scheduled_date} />
+        <Field label={t("Previsão de entrega")} type="date" value={due} onChange={(e) => setDue(e.target.value)} error={fields.due_date} />
       </div>
       <div className="row row--end">
-        <button className="btn btn--primary" disabled={busy}>{busy ? "Abrindo…" : "Abrir OS"}</button>
+        <button className="btn btn--primary" disabled={busy}>{busy ? t("Abrindo…") : t("Abrir OS")}</button>
       </div>
 
-      <Dialog wide open={newCustomer} title="Novo cliente" onClose={() => setNewCustomer(false)}>
+      <Dialog wide open={newCustomer} title={t("Novo cliente")} onClose={() => setNewCustomer(false)}>
         {newCustomer && (
           <CustomerForm
             onDone={(c) => {
@@ -413,7 +414,7 @@ function OsDetail({ id, onChanged }: { id: string; onChanged: (o: ServiceOrder, 
   const [busy, setBusy] = useState(false);
 
   if (error) return <Notice tone="error">{error}</Notice>;
-  if (!os) return <p className="muted">Carregando…</p>;
+  if (!os) return <p className="muted">{t("Carregando…")}</p>;
 
   const editable = canWrite && os.status !== "faturada" && os.status !== "cancelada";
 
@@ -426,7 +427,7 @@ function OsDetail({ id, onChanged }: { id: string; onChanged: (o: ServiceOrder, 
       await onChanged(o, message);
       return true;
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Não foi possível concluir a ação.");
+      setActionError(err instanceof ApiError ? err.message : t("Não foi possível concluir a ação."));
       return false;
     } finally {
       setBusy(false);
@@ -436,19 +437,19 @@ function OsDetail({ id, onChanged }: { id: string; onChanged: (o: ServiceOrder, 
   return (
     <div className="stack os-detail">
       <div className="kv-grid">
-        <div><span>OS</span><strong>nº {os.number}</strong></div>
-        <div><span>Cliente</span><strong>{os.customer_name}</strong>{os.customer_phone && <span>{os.customer_phone}</span>}</div>
-        <div><span>Aberta em</span><strong>{dateTime(os.created_at)}</strong></div>
-        <div><span>Situação</span><strong><StatusTag status={os.status} /></strong></div>
-        <div><span>Total</span><strong>{money(os.total)}</strong></div>
+        <div><span>{t("OS")}</span><strong>{t("nº {number}", { number: os.number })}</strong></div>
+        <div><span>{t("Cliente")}</span><strong>{os.customer_name}</strong>{os.customer_phone && <span>{os.customer_phone}</span>}</div>
+        <div><span>{t("Aberta em")}</span><strong>{dateTime(os.created_at)}</strong></div>
+        <div><span>{t("Situação")}</span><strong><StatusTag status={os.status} /></strong></div>
+        <div><span>{t("Total")}</span><strong>{money(os.total)}</strong></div>
       </div>
 
-      {os.status === "faturada" && <Notice tone="success">Faturada na venda nº {os.sale_number}. Para desfazer, cancele essa venda em Vendas.</Notice>}
-      {os.status === "cancelada" && <Notice tone="error">Cancelada: {os.canceled_reason}</Notice>}
+      {os.status === "faturada" && <Notice tone="success">{t("Faturada na venda nº {sale_number}. Para desfazer, cancele essa venda em Vendas.", { sale_number: os.sale_number })}</Notice>}
+      {os.status === "cancelada" && <Notice tone="error">{t("Cancelada: {canceled_reason}", { canceled_reason: os.canceled_reason })}</Notice>}
       {actionError && <Notice tone="error">{actionError}</Notice>}
 
       {editable && (
-        <div className="os-steps" role="group" aria-label="Mudar situação">
+        <div className="os-steps" role="group" aria-label={t("Mudar situação")}>
           {WORK.map((s, i) => (
             <button
               key={s}
@@ -465,8 +466,8 @@ function OsDetail({ id, onChanged }: { id: string; onChanged: (o: ServiceOrder, 
         </div>
       )}
 
-      <InfoForm os={os} editable={editable} busy={busy} onSave={(patch) => run(() => osApi.update(os.id, patch), "Dados da OS salvos.")} />
-      <ItemsEditor os={os} editable={editable} busy={busy} onSave={(items) => run(() => osApi.setItems(os.id, items), "Serviços e peças salvos.")} />
+      <InfoForm os={os} editable={editable} busy={busy} onSave={(patch) => run(() => osApi.update(os.id, patch), t("Dados da OS salvos."))} />
+      <ItemsEditor os={os} editable={editable} busy={busy} onSave={(items) => run(() => osApi.setItems(os.id, items), t("Serviços e peças salvos."))} />
       <Timeline os={os} canWrite={canWrite} busy={busy} onNote={(note) => run(() => osApi.addNote(os.id, note))} />
 
       <Actions os={os} busy={busy} run={run} />
@@ -499,13 +500,13 @@ function InfoForm({
   if (!editable) {
     return (
       <section className="panel panel--quiet">
-        <h2>Atendimento</h2>
+        <h2>{t("Atendimento")}</h2>
         <dl className="os-facts">
-          <div><dt>Equipamento</dt><dd>{os.equipment ?? "—"}</dd></div>
-          <div><dt>Relato</dt><dd>{os.reported}</dd></div>
-          <div><dt>Diagnóstico e solução</dt><dd>{os.diagnosis ?? "—"}</dd></div>
-          <div><dt>Técnico</dt><dd>{os.technician_name ?? "—"}</dd></div>
-          <div><dt>Previsão</dt><dd>{date(os.due_date ? `${os.due_date}T12:00:00` : null)}</dd></div>
+          <div><dt>{t("Equipamento")}</dt><dd>{os.equipment ?? "—"}</dd></div>
+          <div><dt>{t("Relato")}</dt><dd>{os.reported}</dd></div>
+          <div><dt>{t("Diagnóstico e solução")}</dt><dd>{os.diagnosis ?? "—"}</dd></div>
+          <div><dt>{t("Técnico")}</dt><dd>{os.technician_name ?? "—"}</dd></div>
+          <div><dt>{t("Previsão")}</dt><dd>{date(os.due_date ? `${os.due_date}T12:00:00` : null)}</dd></div>
         </dl>
       </section>
     );
@@ -513,7 +514,7 @@ function InfoForm({
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (discount.trim() && parseDecimal(discount) == null) return setError("Desconto inválido.");
+    if (discount.trim() && parseDecimal(discount) == null) return setError(t("Desconto inválido."));
     setError(null);
     await onSave({
       equipment: equipment.trim() || null,
@@ -528,38 +529,38 @@ function InfoForm({
 
   return (
     <form className="panel panel--quiet stack" onSubmit={save}>
-      <h2>Atendimento</h2>
+      <h2>{t("Atendimento")}</h2>
       {error && <Notice tone="error">{error}</Notice>}
-      <Field label="Equipamento ou objeto" value={equipment} onChange={(e) => setEquipment(e.target.value)} />
+      <Field label={t("Equipamento ou objeto")} value={equipment} onChange={(e) => setEquipment(e.target.value)} />
       <div className="form-grid form-grid--2">
         <div className="field">
-          <label htmlFor="osd-reported">Problema relatado</label>
+          <label htmlFor="osd-reported">{t("Problema relatado")}</label>
           <textarea id="osd-reported" rows={3} required value={reported} onChange={(e) => setReported(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="osd-diag">Diagnóstico e solução</label>
+          <label htmlFor="osd-diag">{t("Diagnóstico e solução")}</label>
           <textarea id="osd-diag" rows={3} value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} />
         </div>
       </div>
       <div className="form-grid">
         <div className="field">
-          <label htmlFor="osd-tech">Técnico</label>
+          <label htmlFor="osd-tech">{t("Técnico")}</label>
           <select id="osd-tech" value={technicianId} onChange={(e) => setTechnicianId(e.target.value)}>
-            <option value="">A definir</option>
-            {(techs ?? []).map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
+            <option value="">{t("A definir")}</option>
+            {(techs ?? []).map((row) => (
+              <option key={row.id} value={row.id}>{row.name}</option>
             ))}
-            {os.technician_id && !(techs ?? []).some((t) => t.id === os.technician_id) && (
+            {os.technician_id && !(techs ?? []).some((row) => row.id === os.technician_id) && (
               <option value={os.technician_id}>{os.technician_name}</option>
             )}
           </select>
         </div>
-        <Field label="Agendada para" type="date" value={scheduled} onChange={(e) => setScheduled(e.target.value)} />
-        <Field label="Previsão de entrega" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-        <Field label="Desconto na OS (R$)" inputMode="decimal" placeholder="0,00" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+        <Field label={t("Agendada para")} type="date" value={scheduled} onChange={(e) => setScheduled(e.target.value)} />
+        <Field label={t("Previsão de entrega")} type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+        <Field label={t("Desconto na OS (R$)")} inputMode="decimal" placeholder="0,00" value={discount} onChange={(e) => setDiscount(e.target.value)} />
       </div>
       <div className="row row--end">
-        <button className="btn btn--ghost" disabled={busy}>Salvar dados</button>
+        <button className="btn btn--ghost" disabled={busy}>{t("Salvar dados")}</button>
       </div>
     </form>
   );
@@ -629,7 +630,7 @@ function ItemsEditor({
       const price = parseDecimal(l.unitPrice);
       const d = l.discount.trim() ? parseDecimal(l.discount) : null;
       if (!q || toNum(q) <= 0 || price == null || (l.discount.trim() && d == null)) {
-        return setError(`Confira a quantidade, o preço e o desconto de "${l.name}".`);
+        return setError(t("Confira a quantidade, o preço e o desconto de \"{name}\".", { name: l.name }));
       }
       items.push({ product_id: l.productId, description: l.name, qty: q, unit_price: price, discount: d });
     }
@@ -644,14 +645,14 @@ function ItemsEditor({
 
   return (
     <section className="panel panel--quiet stack">
-      <h2>Serviços e peças</h2>
+      <h2>{t("Serviços e peças")}</h2>
       {error && <Notice tone="error">{error}</Notice>}
       {editable && (
         <div className="sale-search">
           <input
             type="search"
-            placeholder="Adicionar serviço ou peça: nome, código ou código de barras…"
-            aria-label="Adicionar serviço ou peça"
+            placeholder={t("Adicionar serviço ou peça: nome, código ou código de barras…")}
+            aria-label={t("Adicionar serviço ou peça")}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -665,11 +666,11 @@ function ItemsEditor({
                 <li key={p.id} role="option" aria-selected={i === highlight}>
                   <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => add(p)}>
                     <span>
-                      <span className="muted">{p.code}</span> {p.name} {!p.track_stock && <span className="tag">serviço</span>}
+                      <span className="muted">{p.code}</span> {p.name} {!p.track_stock && <span className="tag">{t("serviço")}</span>}
                     </span>
                     <span className="num">
                       {money(p.price)}
-                      {p.track_stock && <span className={p.below_min ? "stock-low" : "muted"}> · {qty(p.stock)} {p.unit}</span>}
+                      {p.track_stock && <span className={p.below_min ? "stock-low" : "muted"}> {t("· {stock} {unit}", { stock: qty(p.stock), unit: p.unit })}</span>}
                     </span>
                   </button>
                 </li>
@@ -682,12 +683,12 @@ function ItemsEditor({
         <table className="table sale-items">
           <thead>
             <tr>
-              <th>Descrição</th>
-              <th className="num">Qtd.</th>
-              <th className="num">Preço un.</th>
-              <th className="num">Desconto</th>
-              <th className="num">Total</th>
-              {editable && <th aria-label="Remover" />}
+              <th>{t("Descrição")}</th>
+              <th className="num">{t("Qtd.")}</th>
+              <th className="num">{t("Preço un.")}</th>
+              <th className="num">{t("Desconto")}</th>
+              <th className="num">{t("Total")}</th>
+              {editable && <th aria-label={t("Remover")} />}
             </tr>
           </thead>
           <tbody>
@@ -695,29 +696,29 @@ function ItemsEditor({
               <tr key={`${l.productId}-${i}`}>
                 <td>
                   {editable ? (
-                    <input aria-label="Descrição" className="cell-input cell-input--text" value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} />
+                    <input aria-label={t("Descrição")} className="cell-input cell-input--text" value={l.name} onChange={(e) => setLine(i, { name: e.target.value })} />
                   ) : (
                     l.name
                   )}{" "}
-                  {l.isService ? <span className="tag">serviço</span> : <span className="tag">peça</span>}
+                  {l.isService ? <span className="tag">{t("serviço")}</span> : <span className="tag">{t("peça")}</span>}
                 </td>
                 <td className="num">
                   {editable ? (
-                    <input aria-label={`Quantidade de ${l.name}`} inputMode="decimal" className="cell-input" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
+                    <input aria-label={t("Quantidade de {name}", { name: l.name })} inputMode="decimal" className="cell-input" value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
                   ) : (
                     `${qty(parseDecimal(l.qty))} ${l.unit}`
                   )}
                 </td>
                 <td className="num">
                   {editable ? (
-                    <input aria-label={`Preço de ${l.name}`} inputMode="decimal" className="cell-input" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value })} />
+                    <input aria-label={t("Preço de {name}", { name: l.name })} inputMode="decimal" className="cell-input" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value })} />
                   ) : (
                     money(parseDecimal(l.unitPrice))
                   )}
                 </td>
                 <td className="num">
                   {editable ? (
-                    <input aria-label={`Desconto em ${l.name}`} inputMode="decimal" className="cell-input" placeholder="0,00" value={l.discount} onChange={(e) => setLine(i, { discount: e.target.value })} />
+                    <input aria-label={t("Desconto em {name}", { name: l.name })} inputMode="decimal" className="cell-input" placeholder="0,00" value={l.discount} onChange={(e) => setLine(i, { discount: e.target.value })} />
                   ) : (
                     money(parseDecimal(l.discount) ?? 0)
                   )}
@@ -725,7 +726,7 @@ function ItemsEditor({
                 <td className="num">{money(lineCents(l) / 100)}</td>
                 {editable && (
                   <td>
-                    <button type="button" className="btn btn--ghost" aria-label={`Remover ${l.name}`} onClick={() => setLines((ls) => (ls ?? []).filter((_, j) => j !== i))}>
+                    <button type="button" className="btn btn--ghost" aria-label={t("Remover {name}", { name: l.name })} onClick={() => setLines((ls) => (ls ?? []).filter((_, j) => j !== i))}>
                       ✕
                     </button>
                   </td>
@@ -735,7 +736,7 @@ function ItemsEditor({
             {!list.length && (
               <tr>
                 <td colSpan={editable ? 6 : 5} className="grid-empty">
-                  {editable ? "Busque acima e adicione a mão de obra e as peças usadas." : "Sem itens."}
+                  {editable ? t("Busque acima e adicione a mão de obra e as peças usadas.") : t("Sem itens.")}
                 </td>
               </tr>
             )}
@@ -744,13 +745,13 @@ function ItemsEditor({
       </div>
       <div className="row os-items-foot">
         <dl className="sale-totals">
-          <div><dt>Subtotal</dt><dd>{money(subtotal / 100)}</dd></div>
-          {discountCents > 0 && <div><dt>Desconto na OS</dt><dd>− {money(discountCents / 100)}</dd></div>}
-          <div className="sale-total"><dt>Total</dt><dd>{money(Math.max(subtotal - discountCents, 0) / 100)}</dd></div>
+          <div><dt>{t("Subtotal")}</dt><dd>{money(subtotal / 100)}</dd></div>
+          {discountCents > 0 && <div><dt>{t("Desconto na OS")}</dt><dd>{t("− {discountCents}", { discountCents: money(discountCents / 100) })}</dd></div>}
+          <div className="sale-total"><dt>{t("Total")}</dt><dd>{money(Math.max(subtotal - discountCents, 0) / 100)}</dd></div>
         </dl>
         {editable && (
           <button type="button" className="btn btn--primary" disabled={busy || !dirty} onClick={() => void save()}>
-            {dirty ? "Salvar itens" : "Itens salvos"}
+            {dirty ? t("Salvar itens") : t("Itens salvos")}
           </button>
         )}
       </div>
@@ -761,13 +762,13 @@ function ItemsEditor({
 function eventText(e: NonNullable<ServiceOrder["events"]>[number]): string {
   switch (e.kind) {
     case "criada":
-      return "OS aberta";
+      return t("OS aberta");
     case "faturada":
-      return "Faturada (venda gerada)";
+      return t("Faturada (venda gerada)");
     case "nota":
-      return "Anotação";
+      return t("Anotação");
     default:
-      return e.to_status === "cancelada" ? "Cancelada" : `${OS_STATUS_LABEL[e.from_status ?? ""] ?? "—"} → ${OS_STATUS_LABEL[e.to_status ?? ""] ?? "—"}`;
+      return e.to_status === "cancelada" ? t("Cancelada") : `${OS_STATUS_LABEL[e.from_status ?? ""] ?? "—"} → ${OS_STATUS_LABEL[e.to_status ?? ""] ?? "—"}`;
   }
 }
 
@@ -776,7 +777,7 @@ function Timeline({ os, canWrite, busy, onNote }: { os: ServiceOrder; canWrite: 
   const events = [...(os.events ?? [])].reverse();
   return (
     <section className="panel panel--quiet stack">
-      <h2>Linha do tempo</h2>
+      <h2>{t("Linha do tempo")}</h2>
       {canWrite && (
         <form
           className="row row--fill no-print"
@@ -785,8 +786,8 @@ function Timeline({ os, canWrite, busy, onNote }: { os: ServiceOrder; canWrite: 
             if (note.trim() && (await onNote(note))) setNote("");
           }}
         >
-          <input aria-label="Nova anotação" placeholder="Anotar: peça encomendada, cliente avisado…" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button className="btn btn--ghost" disabled={busy || !note.trim()}>Anotar</button>
+          <input aria-label={t("Nova anotação")} placeholder={t("Anotar: peça encomendada, cliente avisado…")} value={note} onChange={(e) => setNote(e.target.value)} />
+          <button className="btn btn--ghost" disabled={busy || !note.trim()}>{t("Anotar")}</button>
         </form>
       )}
       <ol className="os-timeline">
@@ -822,13 +823,13 @@ function Actions({ os, busy, run }: { os: ServiceOrder; busy: boolean; run: (fn:
             e.preventDefault();
             const ok = await run(
               () => osApi.invoice(os.id, { payment_method: payment, tz_offset_minutes: tzOffset() }),
-              `OS nº ${os.number} faturada: ${money(os.total)} (${PAYMENT_LABEL[payment]}). Peças baixadas do estoque e valor lançado no financeiro.`,
+              t("OS nº {number} faturada: {total} ({v3}). Peças baixadas do estoque e valor lançado no financeiro.", { number: os.number, total: money(os.total), v3: PAYMENT_LABEL[payment] }),
             );
             if (ok) setMode("none");
           }}
         >
-          <h2>Faturar {money(os.total)}</h2>
-          <div className="pay-grid" role="radiogroup" aria-label="Pagamento">
+          <h2>{t("Faturar {total}", { total: money(os.total) })}</h2>
+          <div className="pay-grid" role="radiogroup" aria-label={t("Pagamento")}>
             {PAYMENTS.map((p) => (
               <label key={p} className={payment === p ? "is-on" : undefined}>
                 <input type="radio" name="os-payment" checked={payment === p} onChange={() => setPayment(p)} />
@@ -836,10 +837,10 @@ function Actions({ os, busy, run }: { os: ServiceOrder; busy: boolean; run: (fn:
               </label>
             ))}
           </div>
-          <p className="muted small">Gera uma venda com os itens da OS. À vista entra no caixa; fiado vira conta a receber em 30 dias.</p>
+          <p className="muted small">{t("Gera uma venda com os itens da OS. À vista entra no caixa; fiado vira conta a receber em 30 dias.")}</p>
           <div className="row row--end">
-            <button type="button" className="btn btn--ghost" onClick={() => setMode("none")}>Voltar</button>
-            <button className="btn btn--primary" disabled={busy}>Confirmar faturamento</button>
+            <button type="button" className="btn btn--ghost" onClick={() => setMode("none")}>{t("Voltar")}</button>
+            <button className="btn btn--primary" disabled={busy}>{t("Confirmar faturamento")}</button>
           </div>
         </form>
       )}
@@ -852,30 +853,30 @@ function Actions({ os, busy, run }: { os: ServiceOrder; busy: boolean; run: (fn:
             if (ok) setMode("none");
           }}
         >
-          <input aria-label="Motivo do cancelamento" placeholder="Motivo do cancelamento" required minLength={3} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button className="btn btn--primary" disabled={busy}>Confirmar cancelamento</button>
-          <button type="button" className="btn btn--ghost" onClick={() => setMode("none")}>Voltar</button>
+          <input aria-label={t("Motivo do cancelamento")} placeholder={t("Motivo do cancelamento")} required minLength={3} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} />
+          <button className="btn btn--primary" disabled={busy}>{t("Confirmar cancelamento")}</button>
+          <button type="button" className="btn btn--ghost" onClick={() => setMode("none")}>{t("Voltar")}</button>
         </form>
       )}
       {mode === "none" && (
         <div className="row row--end">
           {canCancel && (
             <button type="button" className="btn btn--ghost" onClick={() => setMode("cancel")}>
-              <XCircle size={16} aria-hidden /> Cancelar OS
+              <XCircle size={16} aria-hidden />{" "}{t("Cancelar OS")}
             </button>
           )}
           <button type="button" className="btn btn--ghost" onClick={() => printOs()}>
-            <Printer size={16} aria-hidden /> Imprimir / PDF
+            <Printer size={16} aria-hidden />{" "}{t("Imprimir / PDF")}
           </button>
           {canInvoice && (
             <button type="button" className="btn btn--primary" onClick={() => setMode("invoice")}>
-              <Receipt size={16} aria-hidden /> Faturar
+              <Receipt size={16} aria-hidden />{" "}{t("Faturar")}
             </button>
           )}
         </div>
       )}
       {os.status !== "concluida" && os.status !== "faturada" && os.status !== "cancelada" && (
-        <p className="muted small row"><ClipboardList size={14} aria-hidden /> Para faturar, marque a OS como concluída.</p>
+        <p className="muted small row"><ClipboardList size={14} aria-hidden />{" "}{t("Para faturar, marque a OS como concluída.")}</p>
       )}
     </div>
   );
@@ -902,24 +903,24 @@ function OsPrint({ os }: { os: ServiceOrder }) {
       <header className="os-print-head">
         <div>
           <strong className="os-print-company">{me?.company.name}</strong>
-          <div>Ordem de serviço nº {os.number}</div>
+          <div>{t("Ordem de serviço nº {number}", { number: os.number })}</div>
         </div>
         <div className="os-print-meta">
-          <div>Abertura: {dateTime(os.created_at)}</div>
-          <div>Situação: {OS_STATUS_LABEL[os.status]}</div>
-          {os.due_date && <div>Previsão: {date(`${os.due_date}T12:00:00`)}</div>}
+          <div>{t("Abertura: {created_at}", { created_at: dateTime(os.created_at) })}</div>
+          <div>{t("Situação: {OS_STATUS_LABEL}", { OS_STATUS_LABEL: OS_STATUS_LABEL[os.status] })}</div>
+          {os.due_date && <div>{t("Previsão: {valor}", { valor: date(`${os.due_date}T12:00:00`) })}</div>}
         </div>
       </header>
       <section className="os-print-box">
-        <div><b>Cliente:</b> {os.customer_name}{os.customer_phone ? ` · ${os.customer_phone}` : ""}</div>
-        {os.equipment && <div><b>Equipamento:</b> {os.equipment}</div>}
-        <div><b>Relato:</b> {os.reported}</div>
-        {os.diagnosis && <div><b>Diagnóstico e solução:</b> {os.diagnosis}</div>}
-        {os.technician_name && <div><b>Técnico:</b> {os.technician_name}</div>}
+        <div><b>{t("Cliente:")}</b> {os.customer_name}{os.customer_phone ? ` · ${os.customer_phone}` : ""}</div>
+        {os.equipment && <div><b>{t("Equipamento:")}</b> {os.equipment}</div>}
+        <div><b>{t("Relato:")}</b> {os.reported}</div>
+        {os.diagnosis && <div><b>{t("Diagnóstico e solução:")}</b> {os.diagnosis}</div>}
+        {os.technician_name && <div><b>{t("Técnico:")}</b> {os.technician_name}</div>}
       </section>
       <table className="os-print-table">
         <thead>
-          <tr><th>Descrição</th><th>Qtd.</th><th>Preço un.</th><th>Desconto</th><th>Total</th></tr>
+          <tr><th>{t("Descrição")}</th><th>{t("Qtd.")}</th><th>{t("Preço un.")}</th><th>{t("Desconto")}</th><th>{t("Total")}</th></tr>
         </thead>
         <tbody>
           {items.map((i) => (
@@ -934,14 +935,14 @@ function OsPrint({ os }: { os: ServiceOrder }) {
         </tbody>
         <tfoot>
           {toNum(os.discount) > 0 && (
-            <tr><td colSpan={4}>Desconto na OS</td><td>− {money(os.discount)}</td></tr>
+            <tr><td colSpan={4}>{t("Desconto na OS")}</td><td>{t("− {discount}", { discount: money(os.discount) })}</td></tr>
           )}
-          <tr><td colSpan={4}><b>Total</b></td><td><b>{money(os.total)}</b></td></tr>
+          <tr><td colSpan={4}><b>{t("Total")}</b></td><td><b>{money(os.total)}</b></td></tr>
         </tfoot>
       </table>
       <div className="os-print-sign">
-        <div>Assinatura do cliente</div>
-        <div>Responsável técnico</div>
+        <div>{t("Assinatura do cliente")}</div>
+        <div>{t("Responsável técnico")}</div>
       </div>
     </article>,
     document.body,

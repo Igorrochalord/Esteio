@@ -37,7 +37,10 @@ assinatura, roteiro).
 - `useAuth()` (`status`: loading/setup/anonymous/authenticated, `me`, `can`); rotas com
   `RequireAuth` / `RequirePermission` em `App.tsx` (HashRouter).
 - Tema: `applyBranding()` define `--brand`, `--brand-ink`, `--brand-deep` e `--brand-deep-ink`. Não fixe cores de marca.
-- Textos em pt-BR, voltados ao usuário final (sem jargão técnico).
+- Textos em pt-BR, voltados ao usuário final (sem jargão técnico), sempre dentro de `t("…")`
+  (`src/i18n`), com a tradução em `i18n/en.ts` e `i18n/es.ts` (o `npm run lint` cobra). Mensagens
+  do núcleo seguem em pt-BR e são traduzidas na interface por `tMsg` (chave com `{a}` no lugar
+  das partes variáveis). Idioma por pessoa (`users.language`); R$ e datas sempre no formato BR.
 
 ## Ambiente
 - `make install` / `test` / `lint` / `check` / `seed` / `reset-data` / `dev` / `build`.
@@ -78,6 +81,10 @@ assinatura, roteiro).
   em `pix/mod.rs`, efeito local chamado pela fila para todo `pix.*`), provedores `mercadopago`, `asaas`,
   `efi` (+ `providers/pix_common.rs`). Venda Pix com `pix_provider` vira a receber; baixa automática
   via `finance::receive_automatically`. QR em SVG no núcleo (crate `qrcode`); tela `PixPanel`.
+- **Ajustes pós-6b** (aguardando validação): aviso global de PIX pago (`PixPaidAlert`, comando
+  `pix_paid_since`), campo `Field::duration` (segundos/minutos) no Simulador, importação de vendas
+  (`spreadsheet/sales_import.rs`, cada venda num SAVEPOINT, marca "Importada (ref. X)" evita
+  duplicar), idiomas pt-BR/en/es (migração 0008).
 - Página `/planos`, lembrete a cada 5 min (`PlansNudge`, dono/admin) e tutorial por papel (`Tour`):
   ao criar telas novas, acrescente o passo correspondente em `stepsFor()` do `Tour.tsx`.
 - Release automática: push na `main` com `feat`/`fix` desde a última tag `vX.Y.Z` → o CI calcula a

@@ -103,4 +103,25 @@ Prefira chaves de idempotência (txid) para que uma nova tentativa não duplique
 - Dinheiro: `INTEGER` em centavos no banco e `rust_decimal` no domínio. Nunca float.
 - Senhas e bytes grandes nunca vão para a auditoria: use `#[serde(skip_serializing)]` no model.
 - Frontend: textos em pt-BR, sem jargão técnico. Cores da marca só via variáveis `--brand*`.
+- Idiomas: veja a seção abaixo; todo texto novo da interface passa por `t()`.
 - Commits pequenos em Conventional Commits: `feat(módulo): …`, `fix`, `test`, `build`, `docs`.
+
+## Idiomas (português, inglês e espanhol)
+
+Cada pessoa escolhe o idioma no seletor do menu lateral (ou na tela de entrada); a escolha fica
+salva no cadastro (`users.language`) e vale em qualquer computador. Moeda (R$), datas e números
+continuam no formato brasileiro.
+
+- **Texto da interface:** escreva em português dentro de `t()` (`src/i18n`). Partes variáveis
+  entram como `{nome}`: `t("Venda nº {number} registrada", { number })`. Nunca monte frases
+  juntando pedaços traduzidos.
+- **Tradução:** acrescente a mesma chave em `src/i18n/en.ts` e `src/i18n/es.ts`, com as mesmas
+  `{variáveis}`. O `npm run lint` (e portanto o `make check`) falha se faltar tradução
+  (`scripts/i18n-check.mjs`).
+- **Mensagens do núcleo:** o Rust continua escrevendo em pt-BR. A interface traduz com `tMsg()`
+  (já aplicado em `ApiError`, nos erros de importação e nos textos de integrações). Mensagem com
+  parte variável entra nos dicionários com a variável no lugar: o núcleo gera
+  `"Estoque insuficiente de {}: há {} {}"`, a chave fica `"Estoque insuficiente de {a}: há {b} {c}"`.
+  Mensagem nova no núcleo precisa dessa entrada em `en.ts`/`es.ts`, senão aparece em português.
+- Trocar o idioma recarrega a tela (as constantes de rótulos são lidas de novo).
+

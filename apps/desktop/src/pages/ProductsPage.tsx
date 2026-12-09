@@ -13,6 +13,7 @@ import { productsApi, sheetApi, type ProductPatch } from "../services/endpoints"
 import { money, parseDecimal, pct, qty, toNum } from "../services/format";
 import { MOVEMENT_LABEL, UNIT_OPTIONS } from "../services/labels";
 import type { Category, ImportField, ImportPreview, ImportResult, Movement, Product } from "../services/types";
+import { t } from "../i18n";
 
 const errorText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
 
@@ -57,50 +58,50 @@ export function ProductsPage() {
   const replace = (p: Product) => setData((list) => (list ?? []).map((x) => (x.id === p.id ? p : x)));
 
   const columns: GridColumn<Product>[] = [
-    { key: "code", label: "Código", get: (p) => p.code, editable: canEdit, width: 90 },
-    { key: "name", label: "Nome", get: (p) => p.name, editable: canEdit, width: 240 },
+    { key: "code", label: t("Código"), get: (p) => p.code, editable: canEdit, width: 90 },
+    { key: "name", label: t("Nome"), get: (p) => p.name, editable: canEdit, width: 240 },
     {
       key: "category_id",
-      label: "Categoria",
+      label: t("Categoria"),
       kind: "select",
       get: (p) => p.category_id,
       options: categoryOptions,
       editable: canEdit,
       nullable: true,
     },
-    { key: "unit", label: "Un.", kind: "select", get: (p) => p.unit, options: UNIT_OPTIONS, editable: canEdit, width: 60 },
-    { key: "price", label: "Preço", kind: "money", get: (p) => p.price, editable: canEdit },
+    { key: "unit", label: t("Un."), kind: "select", get: (p) => p.unit, options: UNIT_OPTIONS, editable: canEdit, width: 60 },
+    { key: "price", label: t("Preço"), kind: "money", get: (p) => p.price, editable: canEdit },
     ...(showCost
       ? ([
-          { key: "cost", label: "Custo", kind: "money", get: (p) => p.cost, editable: canEdit },
-          { key: "margin", label: "Margem", kind: "percent", get: (p) => marginOf(p) },
+          { key: "cost", label: t("Custo"), kind: "money", get: (p) => p.cost, editable: canEdit },
+          { key: "margin", label: t("Margem"), kind: "percent", get: (p) => marginOf(p) },
         ] satisfies GridColumn<Product>[])
       : []),
     {
       key: "stock",
-      label: "Estoque",
+      label: t("Estoque"),
       kind: "number",
       get: (p) => (p.track_stock ? p.stock : null),
       render: (p) =>
         p.track_stock ? (
-          <span className={p.below_min ? "stock-low" : undefined} title={p.below_min ? "Abaixo do mínimo" : undefined}>
+          <span className={p.below_min ? "stock-low" : undefined} title={p.below_min ? t("Abaixo do mínimo") : undefined}>
             {qty(p.stock)} {p.below_min && "⚠"}
           </span>
         ) : (
-          <span className="grid-blank">não controla</span>
+          <span className="grid-blank">{t("não controla")}</span>
         ),
     },
-    { key: "min_stock", label: "Mínimo", kind: "number", get: (p) => p.min_stock, editable: canEdit },
+    { key: "min_stock", label: t("Mínimo"), kind: "number", get: (p) => p.min_stock, editable: canEdit },
     {
       key: "stock_value",
-      label: showCost ? "Valor em estoque (custo)" : "Valor em estoque",
+      label: showCost ? t("Valor em estoque (custo)") : t("Valor em estoque"),
       kind: "money",
       get: (p) =>
         p.track_stock ? ((Math.max(0, toNum(p.stock)) * toNum(showCost ? p.cost : p.price) * 100) / 100).toFixed(2) : null,
       total: "sum",
     },
-    { key: "track_stock", label: "Controla estoque", kind: "boolean", get: (p) => p.track_stock, editable: canEdit },
-    { key: "active", label: "Ativo", kind: "boolean", get: (p) => p.active, editable: canEdit },
+    { key: "track_stock", label: t("Controla estoque"), kind: "boolean", get: (p) => p.track_stock, editable: canEdit },
+    { key: "active", label: t("Ativo"), kind: "boolean", get: (p) => p.active, editable: canEdit },
   ];
 
   async function onEdit(p: Product, key: string, value: CellValue) {
@@ -133,19 +134,19 @@ export function ProductsPage() {
     <div className="page page--wide">
       <header className="page-header">
         <div>
-          <h1>Produtos</h1>
+          <h1>{t("Produtos")}</h1>
           <p className="muted">
             {canEdit
-              ? "Edite direto na tabela: clique na célula e digite. O estoque muda por movimentação."
-              : "Consulta de preços e estoque."}
+              ? t("Edite direto na tabela: clique na célula e digite. O estoque muda por movimentação.")
+              : t("Consulta de preços e estoque.")}
           </p>
         </div>
         {canEdit && (
           <div className="row">
-            <button className="btn btn--ghost" onClick={() => setDialog("import")}>Importar planilha</button>
-            <button className="btn btn--ghost" onClick={() => setDialog("categories")}>Categorias</button>
-            <button className="btn btn--ghost" onClick={() => setDialog("stock")}>Movimentar estoque</button>
-            <button className="btn btn--primary" onClick={() => setDialog("new")}>Novo produto</button>
+            <button className="btn btn--ghost" onClick={() => setDialog("import")}>{t("Importar planilha")}</button>
+            <button className="btn btn--ghost" onClick={() => setDialog("categories")}>{t("Categorias")}</button>
+            <button className="btn btn--ghost" onClick={() => setDialog("stock")}>{t("Movimentar estoque")}</button>
+            <button className="btn btn--primary" onClick={() => setDialog("new")}>{t("Novo produto")}</button>
           </div>
         )}
       </header>
@@ -154,7 +155,7 @@ export function ProductsPage() {
       {notice && <Notice tone="success">{notice}</Notice>}
 
       {loading && !products ? (
-        <p className="muted">Carregando…</p>
+        <p className="muted">{t("Carregando…")}</p>
       ) : (
         <DataGrid
           rows={rows}
@@ -163,45 +164,45 @@ export function ProductsPage() {
           onEdit={canEdit ? onEdit : undefined}
           onRowOpen={(p) => setHistoryOf(p)}
           rowClass={(p) => (!p.active ? "is-muted" : p.below_min ? "is-warning" : undefined)}
-          exportName="Produtos"
-          emptyText={canEdit ? "Nenhum produto ainda. Cadastre ou importe uma planilha." : "Nenhum produto."}
+          exportName={t("Produtos")}
+          emptyText={canEdit ? t("Nenhum produto ainda. Cadastre ou importe uma planilha.") : t("Nenhum produto.")}
           initialSort={{ key: "name", dir: "asc" }}
           toolbar={
             <>
-              <select aria-label="Filtrar por categoria" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
-                <option value="">Todas as categorias</option>
-                <option value="none">Sem categoria</option>
+              <select aria-label={t("Filtrar por categoria")} value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                <option value="">{t("Todas as categorias")}</option>
+                <option value="none">{t("Sem categoria")}</option>
                 {categoryOptions.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
               </select>
               <label className="check">
                 <input type="checkbox" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} />
-                Abaixo do mínimo {lowCount > 0 && <span className="tag tag--warn">{lowCount}</span>}
+                {t("Abaixo do mínimo")}{" "}{lowCount > 0 && <span className="tag tag--warn">{lowCount}</span>}
               </label>
               <label className="check">
                 <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-                Mostrar inativos
+                {t("Mostrar inativos")}
               </label>
             </>
           }
         />
       )}
-      <p className="muted small">Enter numa célula que não é editável (como Estoque) abre o histórico do produto.</p>
+      <p className="muted small">{t("Enter numa célula que não é editável (como Estoque) abre o histórico do produto.")}</p>
 
-      <Dialog wide open={dialog === "new"} title="Novo produto" onClose={() => setDialog(null)}>
+      <Dialog wide open={dialog === "new"} title={t("Novo produto")} onClose={() => setDialog(null)}>
         {dialog === "new" && (
           <NewProductForm
             categories={categories ?? []}
             onDone={(p) => {
               setData((list) => [...(list ?? []), p]);
-              setNotice(`${p.name} cadastrado com o código ${p.code}.`);
+              setNotice(t("{name} cadastrado com o código {code}.", { name: p.name, code: p.code }));
               setDialog(null);
             }}
           />
         )}
       </Dialog>
-      <Dialog open={dialog === "stock"} title="Movimentar estoque" onClose={() => setDialog(null)}>
+      <Dialog open={dialog === "stock"} title={t("Movimentar estoque")} onClose={() => setDialog(null)}>
         {dialog === "stock" && (
           <StockForm
             products={(products ?? []).filter((p) => p.active && p.track_stock)}
@@ -213,7 +214,7 @@ export function ProductsPage() {
           />
         )}
       </Dialog>
-      <Dialog open={dialog === "categories"} title="Categorias" onClose={() => setDialog(null)}>
+      <Dialog open={dialog === "categories"} title={t("Categorias")} onClose={() => setDialog(null)}>
         {dialog === "categories" && (
           <CategoriesManager
             categories={categories ?? []}
@@ -224,18 +225,18 @@ export function ProductsPage() {
           />
         )}
       </Dialog>
-      <Dialog wide open={dialog === "import"} title="Importar produtos de planilha" onClose={() => setDialog(null)}>
+      <Dialog wide open={dialog === "import"} title={t("Importar produtos de planilha")} onClose={() => setDialog(null)}>
         {dialog === "import" && (
           <ImportWizard
             onDone={async (r) => {
               await reloadCategories();
               await reload();
-              setNotice(`Importação concluída: ${r.created} novo(s), ${r.updated} atualizado(s).`);
+              setNotice(t("Importação concluída: {created} novo(s), {updated} atualizado(s).", { created: r.created, updated: r.updated }));
             }}
           />
         )}
       </Dialog>
-      <Dialog wide open={!!historyOf} title={`Histórico de estoque: ${historyOf?.name ?? ""}`} onClose={() => setHistoryOf(null)}>
+      <Dialog wide open={!!historyOf} title={t("Histórico de estoque: {v0}", { v0: historyOf?.name ?? "" })} onClose={() => setHistoryOf(null)}>
         {historyOf && <MovementHistory product={historyOf} />}
       </Dialog>
     </div>
@@ -264,11 +265,11 @@ function NewProductForm({ categories, onDone }: { categories: Category[]; onDone
     const bad: Record<string, string> = {};
     const num = (k: "price" | "cost" | "min_stock" | "initial_stock", required = false) => {
       if (!form[k].trim()) {
-        if (required) bad[k] = "Obrigatório";
+        if (required) bad[k] = t("Obrigatório");
         return null;
       }
       const v = parseDecimal(form[k]);
-      if (v == null) bad[k] = "Número inválido";
+      if (v == null) bad[k] = t("Número inválido");
       return v;
     };
     const price = num("price", true);
@@ -294,7 +295,7 @@ function NewProductForm({ categories, onDone }: { categories: Category[]; onDone
         }),
       );
     } catch (err) {
-      setError(errorText(err, "Não foi possível cadastrar."));
+      setError(errorText(err, t("Não foi possível cadastrar.")));
       if (err instanceof ApiError) setFields(err.fields);
     } finally {
       setBusy(false);
@@ -305,40 +306,40 @@ function NewProductForm({ categories, onDone }: { categories: Category[]; onDone
     <form className="stack" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="form-grid">
-        <Field label="Nome" required autoFocus value={form.name} error={fields.name} onChange={set("name")} />
-        <Field label="Código" hint="Vazio = automático" value={form.code} error={fields.code} onChange={set("code")} />
+        <Field label={t("Nome")} required autoFocus value={form.name} error={fields.name} onChange={set("name")} />
+        <Field label={t("Código")} hint={t("Vazio = automático")} value={form.code} error={fields.code} onChange={set("code")} />
         <div className="field">
-          <label htmlFor="np-cat">Categoria</label>
+          <label htmlFor="np-cat">{t("Categoria")}</label>
           <select id="np-cat" value={form.category_id} onChange={set("category_id")}>
-            <option value="">Sem categoria</option>
+            <option value="">{t("Sem categoria")}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="np-unit">Unidade</label>
+          <label htmlFor="np-unit">{t("Unidade")}</label>
           <select id="np-unit" value={form.unit} onChange={set("unit")}>
             {UNIT_OPTIONS.map((u) => (
               <option key={u.value} value={u.value}>{u.label}</option>
             ))}
           </select>
         </div>
-        <Field label="Preço de venda (R$)" inputMode="decimal" required value={form.price} error={fields.price} onChange={set("price")} />
-        <Field label="Custo (R$)" inputMode="decimal" value={form.cost} error={fields.cost} onChange={set("cost")} />
+        <Field label={t("Preço de venda (R$)")} inputMode="decimal" required value={form.price} error={fields.price} onChange={set("price")} />
+        <Field label={t("Custo (R$)")} inputMode="decimal" value={form.cost} error={fields.cost} onChange={set("cost")} />
         {form.track_stock && (
           <>
-            <Field label="Estoque inicial" inputMode="decimal" value={form.initial_stock} error={fields.initial_stock} onChange={set("initial_stock")} />
-            <Field label="Estoque mínimo" inputMode="decimal" hint="Abaixo disso, o produto é destacado" value={form.min_stock} error={fields.min_stock} onChange={set("min_stock")} />
+            <Field label={t("Estoque inicial")} inputMode="decimal" value={form.initial_stock} error={fields.initial_stock} onChange={set("initial_stock")} />
+            <Field label={t("Estoque mínimo")} inputMode="decimal" hint={t("Abaixo disso, o produto é destacado")} value={form.min_stock} error={fields.min_stock} onChange={set("min_stock")} />
           </>
         )}
       </div>
       <label className="check">
         <input type="checkbox" checked={form.track_stock} onChange={(e) => setForm({ ...form, track_stock: e.target.checked })} />
-        Controlar estoque deste produto (desmarque para serviços)
+        {t("Controlar estoque deste produto (desmarque para serviços)")}
       </label>
       <div className="row row--end">
-        <button className="btn btn--primary" disabled={busy}>{busy ? "Salvando…" : "Cadastrar produto"}</button>
+        <button className="btn btn--primary" disabled={busy}>{busy ? t("Salvando…") : t("Cadastrar produto")}</button>
       </div>
     </form>
   );
@@ -358,34 +359,33 @@ function StockForm({ products, onDone }: { products: Product[]; onDone: (p: Prod
     e.preventDefault();
     const q = parseDecimal(amount);
     const c = cost.trim() ? parseDecimal(cost) : null;
-    if (q == null || (cost.trim() && c == null)) return setError("Confira os números digitados.");
+    if (q == null || (cost.trim() && c == null)) return setError(t("Confira os números digitados."));
     setBusy(true);
     setError(null);
     try {
       const p = await productsApi.moveStock({ product_id: productId, kind, qty: q, unit_cost: c, note: note || null });
-      onDone(p, `${MOVEMENT_LABEL[kind]} registrada: ${p.name} agora tem ${qty(p.stock)} ${p.unit}.`);
+      onDone(p, t("{v1} registrada: {name} agora tem {stock} {unit}.", { v1: MOVEMENT_LABEL[kind], name: p.name, stock: qty(p.stock), unit: p.unit }));
     } catch (err) {
-      setError(errorText(err, "Não foi possível registrar."));
+      setError(errorText(err, t("Não foi possível registrar.")));
     } finally {
       setBusy(false);
     }
   }
 
-  if (!products.length) return <p className="muted">Nenhum produto ativo controla estoque.</p>;
+  if (!products.length) return <p className="muted">{t("Nenhum produto ativo controla estoque.")}</p>;
   return (
     <form className="stack" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="field">
-        <label htmlFor="sm-prod">Produto</label>
+        <label htmlFor="sm-prod">{t("Produto")}</label>
         <select id="sm-prod" value={productId} onChange={(e) => setProductId(e.target.value)}>
           {products.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.code} · {p.name} (estoque {qty(p.stock)} {p.unit})
-            </option>
+              {t("{code} · {name} (estoque {stock} {unit})", { code: p.code, name: p.name, stock: qty(p.stock), unit: p.unit })}</option>
           ))}
         </select>
       </div>
-      <div className="segmented" role="radiogroup" aria-label="Tipo">
+      <div className="segmented" role="radiogroup" aria-label={t("Tipo")}>
         {(["entrada", "saida", "ajuste"] as const).map((k) => (
           <label key={k} className={kind === k ? "is-on" : undefined}>
             <input type="radio" name="kind" checked={kind === k} onChange={() => setKind(k)} />
@@ -394,8 +394,8 @@ function StockForm({ products, onDone }: { products: Product[]; onDone: (p: Prod
         ))}
       </div>
       <Field
-        label={kind === "ajuste" ? `Quantidade contada (${product?.unit ?? ""})` : `Quantidade (${product?.unit ?? ""})`}
-        hint={kind === "ajuste" ? `Hoje o sistema registra ${qty(product?.stock)}; o saldo passa a ser o contado.` : undefined}
+        label={kind === "ajuste" ? t("Quantidade contada ({v0})", { v0: product?.unit ?? "" }) : t("Quantidade ({v0})", { v0: product?.unit ?? "" })}
+        hint={kind === "ajuste" ? t("Hoje o sistema registra {v0}; o saldo passa a ser o contado.", { v0: qty(product?.stock) }) : undefined}
         inputMode="decimal"
         required
         autoFocus
@@ -403,11 +403,11 @@ function StockForm({ products, onDone }: { products: Product[]; onDone: (p: Prod
         onChange={(e) => setAmount(e.target.value)}
       />
       {kind === "entrada" && (
-        <Field label="Custo unitário (R$)" hint="Opcional: atualiza o custo do produto" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
+        <Field label={t("Custo unitário (R$)")} hint={t("Opcional: atualiza o custo do produto")} inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
       )}
-      <Field label="Observação" placeholder="Ex.: nota fiscal 123, perda, contagem mensal" value={note} onChange={(e) => setNote(e.target.value)} />
+      <Field label={t("Observação")} placeholder={t("Ex.: nota fiscal 123, perda, contagem mensal")} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="row row--end">
-        <button className="btn btn--primary" disabled={busy}>{busy ? "Salvando…" : "Registrar"}</button>
+        <button className="btn btn--primary" disabled={busy}>{busy ? t("Salvando…") : t("Registrar")}</button>
       </div>
     </form>
   );
@@ -423,7 +423,7 @@ function CategoriesManager({ categories, onChange }: { categories: Category[]; o
       await action();
       await onChange();
     } catch (e) {
-      setError(errorText(e, "Não foi possível salvar."));
+      setError(errorText(e, t("Não foi possível salvar.")));
     }
   }
 
@@ -437,27 +437,27 @@ function CategoriesManager({ categories, onChange }: { categories: Category[]; o
           if (name.trim()) void run(async () => { await productsApi.createCategory(name); setName(""); });
         }}
       >
-        <input aria-label="Nova categoria" placeholder="Nova categoria" value={name} onChange={(e) => setName(e.target.value)} />
-        <button className="btn btn--primary">Adicionar</button>
+        <input aria-label={t("Nova categoria")} placeholder={t("Nova categoria")} value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="btn btn--primary">{t("Adicionar")}</button>
       </form>
       <ul className="plain-list">
         {categories.map((c) => (
           <li key={c.id}>
             <span>
-              {c.name} <span className="muted">· {c.product_count} produto(s)</span>
+              {c.name} <span className="muted">{t("· {product_count} produto(s)", { product_count: c.product_count })}</span>
             </span>
             <span className="row">
               <button type="button" className="btn btn--ghost" onClick={() => {
-                const n = window.prompt("Novo nome da categoria", c.name);
+                const n = window.prompt(t("Novo nome da categoria"), c.name);
                 if (n && n.trim() && n !== c.name) void run(() => productsApi.renameCategory(c.id, n));
-              }}>Renomear</button>
+              }}>{t("Renomear")}</button>
               <button type="button" className="btn btn--ghost" disabled={c.product_count > 0}
-                title={c.product_count > 0 ? "Mova os produtos antes de excluir" : undefined}
-                onClick={() => void run(() => productsApi.deleteCategory(c.id))}>Excluir</button>
+                title={c.product_count > 0 ? t("Mova os produtos antes de excluir") : undefined}
+                onClick={() => void run(() => productsApi.deleteCategory(c.id))}>{t("Excluir")}</button>
             </span>
           </li>
         ))}
-        {!categories.length && <li className="muted">Nenhuma categoria ainda.</li>}
+        {!categories.length && <li className="muted">{t("Nenhuma categoria ainda.")}</li>}
       </ul>
     </div>
   );
@@ -465,14 +465,14 @@ function CategoriesManager({ categories, onChange }: { categories: Category[]; o
 
 const IMPORT_LABEL: Record<ImportField, string> = {
   name: "Nome *",
-  code: "Código",
-  price: "Preço de venda",
-  cost: "Custo",
-  stock: "Estoque",
-  min_stock: "Estoque mínimo",
-  category: "Categoria",
-  unit: "Unidade",
-  barcode: "Código de barras",
+  code: t("Código"),
+  price: t("Preço de venda"),
+  cost: t("Custo"),
+  stock: t("Estoque"),
+  min_stock: t("Estoque mínimo"),
+  category: t("Categoria"),
+  unit: t("Unidade"),
+  barcode: t("Código de barras"),
 };
 
 function ImportWizard({ onDone }: { onDone: (r: ImportResult) => Promise<void> }) {
@@ -488,7 +488,7 @@ function ImportWizard({ onDone }: { onDone: (r: ImportResult) => Promise<void> }
     const file = await open({
       multiple: false,
       directory: false,
-      filters: [{ name: "Planilhas", extensions: ["xlsx", "xls", "ods", "csv"] }],
+      filters: [{ name: t("Planilhas"), extensions: ["xlsx", "xls", "ods", "csv"] }],
     });
     if (typeof file !== "string") return;
     setError(null);
@@ -499,7 +499,7 @@ function ImportWizard({ onDone }: { onDone: (r: ImportResult) => Promise<void> }
       setPreview(p);
       setMapping(p.suggested);
     } catch (e) {
-      setError(errorText(e, "Não foi possível ler o arquivo."));
+      setError(errorText(e, t("Não foi possível ler o arquivo.")));
     }
   }
 
@@ -512,7 +512,7 @@ function ImportWizard({ onDone }: { onDone: (r: ImportResult) => Promise<void> }
       setResult(r);
       await onDone(r);
     } catch (e) {
-      setError(errorText(e, "Não foi possível importar."));
+      setError(errorText(e, t("Não foi possível importar.")));
     } finally {
       setBusy(false);
     }
@@ -522,14 +522,14 @@ function ImportWizard({ onDone }: { onDone: (r: ImportResult) => Promise<void> }
     return (
       <div className="stack">
         <Notice tone="success">
-          {result.created} produto(s) novo(s), {result.updated} atualizado(s), {result.skipped} ignorado(s) por já existirem.
+          {t("{created} produto(s) novo(s), {updated} atualizado(s), {skipped} ignorado(s) por já existirem.", { created: result.created, updated: result.updated, skipped: result.skipped })}
         </Notice>
         {result.errors.length > 0 && (
           <>
-            <p><strong>{result.errors.length} linha(s) não importada(s):</strong></p>
+            <p><strong>{t("{length} linha(s) não importada(s):", { length: result.errors.length })}</strong></p>
             <ul className="plain-list small">
               {result.errors.slice(0, 50).map((e) => (
-                <li key={e.row}>Linha {e.row}: {e.message}</li>
+                <li key={e.row}>{t("Linha {row}: {message}", { row: e.row, message: e.message })}</li>
               ))}
             </ul>
           </>
@@ -542,19 +542,18 @@ function ImportWizard({ onDone }: { onDone: (r: ImportResult) => Promise<void> }
     <div className="stack">
       {error && <Notice tone="error">{error}</Notice>}
       <p className="muted">
-        Aceita .xlsx, .xls, .ods ou .csv. A primeira linha deve ter os nomes das colunas. Números podem estar
-        no formato brasileiro (1.234,56). As categorias que não existirem são criadas.
+        {t("Aceita .xlsx, .xls, .ods ou .csv. A primeira linha deve ter os nomes das colunas. Números podem estar no formato brasileiro (1.234,56). As categorias que não existirem são criadas.")}
       </p>
       <div className="row">
         <button type="button" className="btn btn--ghost" onClick={() => void choose()}>
-          {path ? "Escolher outro arquivo" : "Escolher arquivo…"}
+          {path ? t("Escolher outro arquivo") : t("Escolher arquivo…")}
         </button>
-        {path && <span className="muted small">{path.split(/[\\/]/).pop()} · {preview?.total_rows} linha(s)</span>}
+        {path && <span className="muted small">{t("{valor} · {total_rows} linha(s)", { valor: path.split(/[\\/]/).pop(), total_rows: preview?.total_rows })}</span>}
       </div>
 
       {preview && (
         <>
-          <h3>Qual coluna é cada informação?</h3>
+          <h3>{t("Qual coluna é cada informação?")}</h3>
           <div className="form-grid">
             {(Object.keys(IMPORT_LABEL) as ImportField[]).map((f) => (
               <div className="field" key={f}>
@@ -569,9 +568,9 @@ function ImportWizard({ onDone }: { onDone: (r: ImportResult) => Promise<void> }
                     setMapping(next);
                   }}
                 >
-                  <option value="">(não importar)</option>
+                  <option value="">{t("(não importar)")}</option>
                   {preview.headers.map((h, i) => (
-                    <option key={i} value={i}>{h || `Coluna ${i + 1}`}</option>
+                    <option key={i} value={i}>{h || t("Coluna {v0}", { v0: i + 1 })}</option>
                   ))}
                 </select>
               </div>
@@ -591,11 +590,11 @@ function ImportWizard({ onDone }: { onDone: (r: ImportResult) => Promise<void> }
           </div>
           <label className="check">
             <input type="checkbox" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} />
-            Atualizar produtos que já existem com o mesmo código (o estoque vira o da planilha)
+            {t("Atualizar produtos que já existem com o mesmo código (o estoque vira o da planilha)")}
           </label>
           <div className="row row--end">
             <button className="btn btn--primary" disabled={busy || mapping.name == null} onClick={() => void run()}>
-              {busy ? "Importando…" : `Importar ${preview.total_rows} linha(s)`}
+              {busy ? t("Importando…") : t("Importar {total_rows} linha(s)", { total_rows: preview.total_rows })}
             </button>
           </div>
         </>
@@ -607,22 +606,22 @@ function ImportWizard({ onDone }: { onDone: (r: ImportResult) => Promise<void> }
 function MovementHistory({ product }: { product: Product }) {
   const { data, error } = useAsync(() => productsApi.movements({ product_id: product.id, limit: 500 }), [product.id]);
   const columns: GridColumn<Movement>[] = [
-    { key: "created_at", label: "Quando", kind: "datetime", get: (m) => m.created_at },
-    { key: "kind", label: "Tipo", get: (m) => MOVEMENT_LABEL[m.kind] ?? m.kind },
-    { key: "qty", label: "Quantidade", kind: "number", get: (m) => m.qty },
-    { key: "balance", label: "Saldo", kind: "number", get: (m) => m.balance },
-    { key: "unit_cost", label: "Custo un.", kind: "money", get: (m) => m.unit_cost },
-    { key: "note", label: "Observação", get: (m) => m.note },
-    { key: "user_name", label: "Quem", get: (m) => m.user_name },
+    { key: "created_at", label: t("Quando"), kind: "datetime", get: (m) => m.created_at },
+    { key: "kind", label: t("Tipo"), get: (m) => MOVEMENT_LABEL[m.kind] ?? m.kind },
+    { key: "qty", label: t("Quantidade"), kind: "number", get: (m) => m.qty },
+    { key: "balance", label: t("Saldo"), kind: "number", get: (m) => m.balance },
+    { key: "unit_cost", label: t("Custo un."), kind: "money", get: (m) => m.unit_cost },
+    { key: "note", label: t("Observação"), get: (m) => m.note },
+    { key: "user_name", label: t("Quem"), get: (m) => m.user_name },
   ];
   return (
     <div className="stack">
       {error && <Notice tone="error">{error}</Notice>}
       <p className="muted">
-        Estoque atual: <strong>{qty(product.stock)} {product.unit}</strong> · Preço {money(product.price)}
-        {product.cost != null && <> · Custo {money(product.cost)} · Margem {pct(marginOf(product))}</>}
+        {t("Estoque atual:")}{" "}<strong>{qty(product.stock)} {product.unit}</strong>{" "}{t("· Preço {price}", { price: money(product.price) })}
+        {product.cost != null && <>{" "}{t("· Custo {cost} · Margem {product}", { cost: money(product.cost), product: pct(marginOf(product)) })}</>}
       </p>
-      <DataGrid rows={data ?? []} columns={columns} rowKey={(m) => m.id} exportName={`Estoque-${product.code}`} maxHeight="50vh" emptyText="Sem movimentações." />
+      <DataGrid rows={data ?? []} columns={columns} rowKey={(m) => m.id} exportName={t("Estoque-{code}", { code: product.code })} maxHeight="50vh" emptyText={t("Sem movimentações.")} />
     </div>
   );
 }

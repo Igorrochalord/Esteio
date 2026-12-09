@@ -72,6 +72,7 @@ pub async fn create(ctx: &Ctx, data: UserCreate) -> CoreResult<User> {
         is_active: true,
         pending: false,
         last_login_at: None,
+        language: None,
         created_at: now.clone(),
         updated_at: now,
         deleted_at: None,
@@ -203,6 +204,7 @@ pub async fn register(core: &Core, data: RegisterInput) -> CoreResult<()> {
         is_active: false,
         pending: true,
         last_login_at: None,
+        language: None,
         created_at: now.clone(),
         updated_at: now,
         deleted_at: None,
@@ -320,6 +322,38 @@ pub async fn reset_password(ctx: &Ctx, user_id: &str, password: String) -> CoreR
     audit::record(&mut tx, &ctx.inst, entry).await?;
     tx.commit().await?;
     Ok(())
+}
+
+/// Idiomas da interface.
+pub const LANGUAGES: [&str; 3] = ["pt-BR", "en", "es"];
+
+/// Idioma da própria pessoa (qualquer um logado escolhe o seu).
+pub async fn set_language(ctx: &Ctx, language: &str) -> CoreResult<User> {
+    if !LANGUAGES.contains(&language) {
+        return Err(CoreError::field("language", "Idioma não disponível"));
+    }
+    let mut tx = ctx.db.begin().await?;
+    let before = ctx.user.language.clone();
+    sqlx::query("UPDATE users SET language = ?, updated_at = ? WHERE id = ?")
+        .bind(language)
+        .bind(db::now())
+        .bind(&ctx.user.id)
+        .execute(&mut *tx)
+        .await?;
+    let entry = Entry {
+        actor_id: Some(&ctx.user.id),
+        action: "user.language",
+        entity: "user",
+        entity_id: Some(&ctx.user.id),
+        before: Some(serde_json::json!({ "language": before })),
+        after: Some(serde_json::json!({ "language": language })),
+    };
+    audit::record(&mut tx, &ctx.inst, entry).await?;
+    let user = repository::get(&mut tx, &ctx.user.id)
+        .await?
+        .ok_or_else(|| CoreError::NotFound("Usuário não encontrado".into()))?;
+    tx.commit().await?;
+    Ok(user)
 }
 
 /// Pessoas ativas que podem constar como vendedor (só nome e id: quem vende não vê Pessoas).

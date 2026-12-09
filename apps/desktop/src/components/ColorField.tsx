@@ -1,6 +1,7 @@
 import { useId } from "react";
 
 import { isHex } from "../services/theme";
+import { t } from "../i18n";
 
 interface Props {
   label: string;
@@ -18,7 +19,7 @@ export function ColorField({ label, value, onChange, hint }: Props) {
       <div className="color-field">
         <input
           type="color"
-          aria-label={`${label}: seletor`}
+          aria-label={t("{label}: seletor", { label })}
           value={isHex(value) ? value : "#000000"}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -32,7 +33,7 @@ export function ColorField({ label, value, onChange, hint }: Props) {
         />
       </div>
       {!isHex(value) ? (
-        <p className="field-error">Use o formato #RRGGBB.</p>
+        <p className="field-error">{t("Use o formato #RRGGBB.")}</p>
       ) : hint ? (
         <p className="field-hint">{hint}</p>
       ) : null}

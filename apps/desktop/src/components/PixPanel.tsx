@@ -8,6 +8,7 @@ import { dateTime, money } from "../services/format";
 import { PIX_STATUS_LABEL } from "../services/labels";
 import type { PixCharge, PixProviderOption } from "../services/types";
 import { Notice } from "./Notice";
+import { t } from "../i18n";
 
 /** Intervalo do "já pagou?" enquanto a tela está aberta. */
 const POLL_MS = 4000;
@@ -42,7 +43,7 @@ export function PixPanel({ saleId, onPaid }: { saleId: string; onPaid?: (c: PixC
     pixApi
       .forSale(saleId)
       .then((c) => alive && setCharge(c))
-      .catch((e) => alive && setError(e instanceof ApiError ? e.message : "Não foi possível carregar o PIX."));
+      .catch((e) => alive && setError(e instanceof ApiError ? e.message : t("Não foi possível carregar o PIX.")));
     pixApi
       .providers()
       .then((p) => {
@@ -67,15 +68,15 @@ export function PixPanel({ saleId, onPaid }: { saleId: string; onPaid?: (c: PixC
         const c = await pixApi.check(chargeId);
         if (alive) setCharge(c);
       } catch (e) {
-        if (alive) setError(e instanceof ApiError ? e.message : "Não foi possível conferir o pagamento.");
+        if (alive) setError(e instanceof ApiError ? e.message : t("Não foi possível conferir o pagamento."));
       }
     };
     void tick();
-    const t = window.setInterval(tick, POLL_MS);
+    const timer = window.setInterval(tick, POLL_MS);
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
     return () => {
       alive = false;
-      window.clearInterval(t);
+      window.clearInterval(timer);
       window.clearInterval(clock);
     };
   }, [active, chargeId]);
@@ -94,7 +95,7 @@ export function PixPanel({ saleId, onPaid }: { saleId: string; onPaid?: (c: PixC
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
-      setError("Não foi possível copiar. Selecione o código e copie com Ctrl+C.");
+      setError(t("Não foi possível copiar. Selecione o código e copie com Ctrl+C."));
     }
   }
 
@@ -104,13 +105,13 @@ export function PixPanel({ saleId, onPaid }: { saleId: string; onPaid?: (c: PixC
     try {
       setCharge(await action());
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Não foi possível concluir.");
+      setError(e instanceof ApiError ? e.message : t("Não foi possível concluir."));
     } finally {
       setBusy(false);
     }
   }
 
-  if (charge === undefined && !error) return <p className="muted">Carregando PIX…</p>;
+  if (charge === undefined && !error) return <p className="muted">{t("Carregando PIX…")}</p>;
 
   const left = charge ? remaining(charge.expires_at, now) : null;
   const canRetry = canWrite && (!charge || ["expirado", "erro", "cancelado"].includes(charge.status));
@@ -124,19 +125,19 @@ export function PixPanel({ saleId, onPaid }: { saleId: string; onPaid?: (c: PixC
             <div>
               <strong className="pix-amount">{money(charge.amount)}</strong>
               <span className="muted">
-                Venda nº {charge.sale_number} · {charge.provider_name}
+                {t("Venda nº {sale_number} · {provider_name}", { sale_number: charge.sale_number, provider_name: charge.provider_name })}
               </span>
             </div>
             <span className={`tag pix-status pix-status--${charge.status}`}>{PIX_STATUS_LABEL[charge.status]}</span>
           </header>
           {charge.sandbox && (
-            <p className="pix-sandbox">Ambiente de teste: este PIX não movimenta dinheiro de verdade.</p>
+            <p className="pix-sandbox">{t("Ambiente de teste: este PIX não movimenta dinheiro de verdade.")}</p>
           )}
 
           {charge.status === "gerando" && (
             <div className="pix-wait">
               <RefreshCw className="spin" aria-hidden />
-              <p>Gerando o código PIX… Sem internet, ele sai assim que a conexão voltar.</p>
+              <p>{t("Gerando o código PIX… Sem internet, ele sai assim que a conexão voltar.")}</p>
             </div>
           )}
 
@@ -144,22 +145,21 @@ export function PixPanel({ saleId, onPaid }: { saleId: string; onPaid?: (c: PixC
             <div className="pix-body">
               <img
                 className="pix-qr"
-                alt="QR Code PIX para o cliente escanear"
+                alt={t("QR Code PIX para o cliente escanear")}
                 src={`data:image/svg+xml;utf8,${encodeURIComponent(charge.qr_svg)}`}
               />
               <div className="stack">
-                <p>Mostre o QR Code ao cliente ou envie o código copia-e-cola.</p>
-                <textarea className="pix-code" readOnly rows={4} value={charge.copy_paste ?? ""} aria-label="PIX copia-e-cola"
+                <p>{t("Mostre o QR Code ao cliente ou envie o código copia-e-cola.")}</p>
+                <textarea className="pix-code" readOnly rows={4} value={charge.copy_paste ?? ""} aria-label={t("PIX copia-e-cola")}
                   onFocus={(e) => e.currentTarget.select()} />
                 <div className="row">
                   <button type="button" className="btn btn--primary" onClick={copy}>
-                    <Copy aria-hidden /> {copied ? "Copiado!" : "Copiar código"}
+                    <Copy aria-hidden /> {copied ? t("Copiado!") : t("Copiar código")}
                   </button>
-                  {left && <span className="muted">Vale por {left}</span>}
+                  {left && <span className="muted">{t("Vale por {left}", { left })}</span>}
                 </div>
                 <p className="muted pix-hint">
-                  <RefreshCw className="spin" aria-hidden /> Aguardando o pagamento. Pode fechar esta janela: a baixa
-                  acontece sozinha quando o PIX cair.
+                  <RefreshCw className="spin" aria-hidden />{" "}{t("Aguardando o pagamento. Pode fechar esta janela: a baixa acontece sozinha quando o PIX cair.")}
                 </p>
               </div>
             </div>
@@ -169,24 +169,24 @@ export function PixPanel({ saleId, onPaid }: { saleId: string; onPaid?: (c: PixC
             <div className="pix-paid">
               <CheckCircle2 aria-hidden />
               <div>
-                <strong>Pagamento recebido</strong>
+                <strong>{t("Pagamento recebido")}</strong>
                 <p className="muted">
-                  {dateTime(charge.paid_at)} · baixa feita no financeiro.
+                  {t("{paid_at} · baixa feita no financeiro.", { paid_at: dateTime(charge.paid_at) })}
                 </p>
               </div>
             </div>
           )}
 
           {charge.status === "expirado" && (
-            <p>O prazo deste PIX acabou sem pagamento. Gere um novo ou receba de outro jeito no Financeiro.</p>
+            <p>{t("O prazo deste PIX acabou sem pagamento. Gere um novo ou receba de outro jeito no Financeiro.")}</p>
           )}
-          {charge.status === "cancelado" && <p>Cobrança PIX cancelada.</p>}
+          {charge.status === "cancelado" && <p>{t("Cobrança PIX cancelada.")}</p>}
           {charge.error && <Notice tone="error">{charge.error}</Notice>}
 
           {canWrite && ACTIVE.has(charge.status) && (
             <div className="row row--end">
               <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => run(() => pixApi.cancel(charge.id))}>
-                Cancelar cobrança
+                {t("Cancelar cobrança")}
               </button>
             </div>
           )}
@@ -197,19 +197,19 @@ export function PixPanel({ saleId, onPaid }: { saleId: string; onPaid?: (c: PixC
         providers.length ? (
           <div className="row">
             {providers.length > 1 && (
-              <select aria-label="Serviço de PIX" value={provider} onChange={(e) => setProvider(e.target.value)}>
+              <select aria-label={t("Serviço de PIX")} value={provider} onChange={(e) => setProvider(e.target.value)}>
                 {providers.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}{p.sandbox ? " (teste)" : ""}</option>
+                  <option key={p.id} value={p.id}>{p.name}{p.sandbox ? t(" (teste)") : ""}</option>
                 ))}
               </select>
             )}
             <button type="button" className="btn btn--primary" disabled={busy || !provider}
               onClick={() => run(() => pixApi.create(saleId, provider))}>
-              <QrCode aria-hidden /> {charge ? "Gerar novo PIX" : "Gerar PIX"}
+              <QrCode aria-hidden /> {charge ? t("Gerar novo PIX") : t("Gerar PIX")}
             </button>
           </div>
         ) : (
-          !charge && <p className="muted">Nenhum serviço de PIX ativado. O dono ou administrador ativa em Integrações.</p>
+          !charge && <p className="muted">{t("Nenhum serviço de PIX ativado. O dono ou administrador ativa em Integrações.")}</p>
         )
       )}
     </section>

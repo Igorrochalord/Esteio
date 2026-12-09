@@ -24,6 +24,7 @@ import { ApiError } from "../services/api";
 import { integrationsApi } from "../services/endpoints";
 import { formatDateTime, JOB_KIND_LABEL } from "../services/labels";
 import type { IntegrationCatalogItem, IntegrationKind, JobStatus } from "../services/types";
+import { t } from "../i18n";
 
 const KIND_ICON: Record<IntegrationKind, LucideIcon> = {
   pix: QrCode,
@@ -33,29 +34,29 @@ const KIND_ICON: Record<IntegrationKind, LucideIcon> = {
 };
 
 const JOB_STATUS: Record<JobStatus, { label: string; tone: string }> = {
-  pending: { label: "Na fila", tone: "tag--warn" },
-  running: { label: "Enviando", tone: "tag--info" },
-  done: { label: "Concluído", tone: "tag--ok" },
-  failed: { label: "Falhou", tone: "tag--danger" },
-  canceled: { label: "Cancelado", tone: "" },
+  pending: { label: t("Na fila"), tone: "tag--warn" },
+  running: { label: t("Enviando"), tone: "tag--info" },
+  done: { label: t("Concluído"), tone: "tag--ok" },
+  failed: { label: t("Falhou"), tone: "tag--danger" },
+  canceled: { label: t("Cancelado"), tone: "" },
 };
 
 const FILTERS: { value: JobStatus | ""; label: string }[] = [
-  { value: "", label: "Todos" },
-  { value: "pending", label: "Na fila" },
-  { value: "failed", label: "Com falha" },
-  { value: "done", label: "Concluídos" },
+  { value: "", label: t("Todos") },
+  { value: "pending", label: t("Na fila") },
+  { value: "failed", label: t("Com falha") },
+  { value: "done", label: t("Concluídos") },
 ];
 
 function statusOf(item: IntegrationCatalogItem): { label: string; tone: string } {
   const i = item.integration;
-  if (!item.available) return { label: `Em breve${item.phase ? ` · fase ${item.phase}` : ""}`, tone: "" };
-  if (!i) return { label: "Não configurada", tone: "" };
-  if (!i.secrets_readable) return { label: "Informe as credenciais de novo", tone: "tag--warn" };
-  if (!i.enabled) return { label: "Desativada", tone: "" };
-  if (i.status === "ok") return { label: "Conectada", tone: "tag--ok" };
-  if (i.status === "error") return { label: "Com erro", tone: "tag--danger" };
-  return { label: "Ainda não testada", tone: "tag--warn" };
+  if (!item.available) return { label: t("Em breve{v0}", { v0: item.phase ? ` · fase ${item.phase}` : "" }), tone: "" };
+  if (!i) return { label: t("Não configurada"), tone: "" };
+  if (!i.secrets_readable) return { label: t("Informe as credenciais de novo"), tone: "tag--warn" };
+  if (!i.enabled) return { label: t("Desativada"), tone: "" };
+  if (i.status === "ok") return { label: t("Conectada"), tone: "tag--ok" };
+  if (i.status === "error") return { label: t("Com erro"), tone: "tag--danger" };
+  return { label: t("Ainda não testada"), tone: "tag--warn" };
 }
 
 function errorText(e: unknown, fallback: string) {
@@ -80,11 +81,11 @@ export function IntegrationsPage() {
 
   // a fila anda sozinha em segundo plano: atualiza a tela de tempos em tempos
   useEffect(() => {
-    const t = window.setInterval(() => {
+    const timer = window.setInterval(() => {
       void summary.reload();
       void jobs.reload();
     }, 20_000);
-    return () => window.clearInterval(t);
+    return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
@@ -106,23 +107,23 @@ export function IntegrationsPage() {
   const testConnection = (provider: string) =>
     run(async () => {
       const out = await integrationsApi.test(provider);
-      if (out.status === "ok") return `Conexão funcionando. ${out.status_detail ?? ""}`.trim();
-      setError(out.status_detail ?? "A conexão não funcionou.");
+      if (out.status === "ok") return t("Conexão funcionando. {v1}", { v1: out.status_detail ?? "" }).trim();
+      setError(out.status_detail ?? t("A conexão não funcionou."));
       return null;
-    }, "Não foi possível testar a conexão.");
+    }, t("Não foi possível testar a conexão."));
 
   const runNow = () =>
     run(async () => {
       const r = await integrationsApi.runNow();
-      if (r.ran === 0) return "Nada pendente para enviar agora.";
+      if (r.ran === 0) return t("Nada pendente para enviar agora.");
       const parts = [
-        r.done && `${r.done} concluído(s)`,
+        r.done && t("{done} concluído(s)", { done: r.done }),
         r.waiting && `${r.waiting} aguardando`,
-        r.retrying && `${r.retrying} sem resposta (vamos tentar de novo)`,
-        r.failed && `${r.failed} com falha`,
+        r.retrying && t("{retrying} sem resposta (vamos tentar de novo)", { retrying: r.retrying }),
+        r.failed && t("{failed} com falha", { failed: r.failed }),
       ].filter(Boolean);
-      return `Fila processada: ${parts.join(", ")}.`;
-    }, "Não foi possível processar a fila.");
+      return t("Fila processada: {v1}.", { v1: parts.join(", ") });
+    }, t("Não foi possível processar a fila."));
 
   const s = summary.data;
 
@@ -130,17 +131,16 @@ export function IntegrationsPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <h1>Integrações</h1>
+          <h1>{t("Integrações")}</h1>
           <p className="muted">
-            Conecte o sistema a serviços on-line (PIX, nota fiscal, lojas virtuais). Sem internet, tudo continua
-            funcionando: o que precisa ser enviado espera na fila e segue sozinho quando a conexão voltar.
+            {t("Conecte o sistema a serviços on-line (PIX, nota fiscal, lojas virtuais). Sem internet, tudo continua funcionando: o que precisa ser enviado espera na fila e segue sozinho quando a conexão voltar.")}
           </p>
         </div>
         <div className="row">
           <ConnectionPill />
           {manage && (
             <button className="btn btn--ghost" disabled={busy} onClick={() => void runNow()}>
-              <Send size={16} aria-hidden /> Enviar agora
+              <Send size={16} aria-hidden />{" "}{t("Enviar agora")}
             </button>
           )}
         </div>
@@ -151,17 +151,17 @@ export function IntegrationsPage() {
       {notice && <Notice tone="success">{notice}</Notice>}
 
       <div className="stats">
-        <StatTile label="Na fila" icon={<Clock size={15} aria-hidden />} value={String(s ? s.pending + s.running : "—")}
-          hint="aguardando internet ou resposta" />
-        <StatTile label="Com falha" icon={<CircleAlert size={15} aria-hidden />} value={String(s?.failed ?? "—")}
-          tone={s && s.failed > 0 ? "warn" : undefined} hint={s && s.failed > 0 ? "precisa da sua atenção" : "tudo certo"} />
-        <StatTile label="Integrações ativas" icon={<Plug size={15} aria-hidden />} value={String(s?.enabled_integrations ?? "—")} />
-        <StatTile label="Último envio concluído" icon={<CheckCircle2 size={15} aria-hidden />}
+        <StatTile label={t("Na fila")} icon={<Clock size={15} aria-hidden />} value={String(s ? s.pending + s.running : "—")}
+          hint={t("aguardando internet ou resposta")} />
+        <StatTile label={t("Com falha")} icon={<CircleAlert size={15} aria-hidden />} value={String(s?.failed ?? "—")}
+          tone={s && s.failed > 0 ? "warn" : undefined} hint={s && s.failed > 0 ? t("precisa da sua atenção") : t("tudo certo")} />
+        <StatTile label={t("Integrações ativas")} icon={<Plug size={15} aria-hidden />} value={String(s?.enabled_integrations ?? "—")} />
+        <StatTile label={t("Último envio concluído")} icon={<CheckCircle2 size={15} aria-hidden />}
           value={s?.last_success_at ? formatDateTime(s.last_success_at) : "—"} />
       </div>
 
       <section className="stack">
-        <h2>Serviços</h2>
+        <h2>{t("Serviços")}</h2>
         <div className="integration-cards">
           {catalog.data?.map((item) => {
             const Icon = KIND_ICON[item.kind];
@@ -182,11 +182,11 @@ export function IntegrationsPage() {
                 {item.available && manage && (
                   <div className="row">
                     <button className="btn btn--primary" disabled={busy} onClick={() => setEditing(item)}>
-                      {item.integration ? "Configurar" : "Conectar"}
+                      {item.integration ? t("Configurar") : t("Conectar")}
                     </button>
                     {item.integration && (
                       <button className="btn btn--ghost" disabled={busy} onClick={() => void testConnection(item.id)}>
-                        <RefreshCw size={15} aria-hidden /> Testar conexão
+                        <RefreshCw size={15} aria-hidden />{" "}{t("Testar conexão")}
                       </button>
                     )}
                   </div>
@@ -199,8 +199,8 @@ export function IntegrationsPage() {
 
       <section className="stack">
         <div className="row row--fill">
-          <h2>Fila de envios</h2>
-          <div className="tabs" role="tablist" aria-label="Filtrar fila">
+          <h2>{t("Fila de envios")}</h2>
+          <div className="tabs" role="tablist" aria-label={t("Filtrar fila")}>
             {FILTERS.map((f) => (
               <button key={f.value} role="tab" aria-selected={filter === f.value}
                 className={filter === f.value ? "tab is-on" : "tab"} onClick={() => setFilter(f.value)}>
@@ -210,18 +210,18 @@ export function IntegrationsPage() {
           </div>
         </div>
         {jobs.data && jobs.data.length === 0 ? (
-          <p className="muted">Nada por aqui. Quando uma venda, nota ou pedido precisar falar com um serviço on-line, aparece nesta lista.</p>
+          <p className="muted">{t("Nada por aqui. Quando uma venda, nota ou pedido precisar falar com um serviço on-line, aparece nesta lista.")}</p>
         ) : (
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Quando</th>
-                  <th>Serviço</th>
-                  <th>O quê</th>
-                  <th>Situação</th>
-                  <th>Detalhe</th>
-                  {manage && <th className="actions" aria-label="Ações" />}
+                  <th>{t("Quando")}</th>
+                  <th>{t("Serviço")}</th>
+                  <th>{t("O quê")}</th>
+                  <th>{t("Situação")}</th>
+                  <th>{t("Detalhe")}</th>
+                  {manage && <th className="actions" aria-label={t("Ações")} />}
                 </tr>
               </thead>
               <tbody>
@@ -239,21 +239,21 @@ export function IntegrationsPage() {
                       <td className="small">
                         {j.last_error ?? ""}
                         {j.status === "pending" && j.attempts > 0 && (
-                          <span className="muted"> · nova tentativa {formatDateTime(j.next_run_at)}</span>
+                          <span className="muted">{" "}{t("· nova tentativa {next_run_at}", { next_run_at: formatDateTime(j.next_run_at) })}</span>
                         )}
                       </td>
                       {manage && (
                         <td className="actions nowrap">
                           {j.status === "failed" && (
                             <button className="btn btn--ghost" disabled={busy}
-                              onClick={() => void run(async () => { await integrationsApi.retry(j.id); return "Voltou para a fila."; }, "Não foi possível repetir.")}>
-                              Tentar de novo
+                              onClick={() => void run(async () => { await integrationsApi.retry(j.id); return t("Voltou para a fila."); }, t("Não foi possível repetir."))}>
+                              {t("Tentar de novo")}
                             </button>
                           )}
                           {(j.status === "failed" || j.status === "pending") && (
                             <button className="btn btn--ghost" disabled={busy}
-                              onClick={() => void run(async () => { await integrationsApi.cancel(j.id); return "Envio cancelado."; }, "Não foi possível cancelar.")}>
-                              Cancelar
+                              onClick={() => void run(async () => { await integrationsApi.cancel(j.id); return t("Envio cancelado."); }, t("Não foi possível cancelar."))}>
+                              {t("Cancelar")}
                             </button>
                           )}
                         </td>
@@ -311,12 +311,12 @@ function ConfigureDialog({
     setFields({});
     try {
       await integrationsApi.save({ provider: item.id, environment, enabled, config, secrets });
-      let message = "Integração salva.";
+      let message = t("Integração salva.");
       if (enabled) {
         const out = await integrationsApi.test(item.id);
         message = out.status === "ok"
-          ? `Integração salva e conectada. ${out.status_detail ?? ""}`.trim()
-          : `Integração salva, mas a conexão falhou: ${out.status_detail ?? "confira os dados"}`;
+          ? t("Integração salva e conectada. {v1}", { v1: out.status_detail ?? "" }).trim()
+          : t("Integração salva, mas a conexão falhou: {v1}", { v1: out.status_detail ?? "confira os dados" });
       }
       await onSaved(message);
     } catch (err) {
@@ -324,7 +324,7 @@ function ConfigureDialog({
         setFields(err.fields);
         setError(err.message);
       } else {
-        setError("Não foi possível salvar.");
+        setError(t("Não foi possível salvar."));
       }
     } finally {
       setBusy(false);
@@ -332,19 +332,19 @@ function ConfigureDialog({
   }
 
   async function remove() {
-    const ok = await ask(`Remover a integração "${item.name}"? As credenciais são apagadas e os envios pendentes, cancelados.`, {
-      title: "Remover integração",
+    const ok = await ask(t("Remover a integração \"{name}\"? As credenciais são apagadas e os envios pendentes, cancelados.", { name: item.name }), {
+      title: t("Remover integração"),
       kind: "warning",
-      okLabel: "Remover",
-      cancelLabel: "Cancelar",
+      okLabel: t("Remover"),
+      cancelLabel: t("Cancelar"),
     });
     if (!ok) return;
     setBusy(true);
     try {
       await integrationsApi.remove(item.id);
-      await onSaved("Integração removida.");
+      await onSaved(t("Integração removida."));
     } catch (err) {
-      setError(errorText(err, "Não foi possível remover."));
+      setError(errorText(err, t("Não foi possível remover.")));
       setBusy(false);
     }
   }
@@ -355,15 +355,14 @@ function ConfigureDialog({
         {error && <Notice tone="error">{error}</Notice>}
         {saved && !saved.secrets_readable && (
           <p className="alert alert--warn">
-            Os dados de acesso foram salvos em outro computador (por exemplo, numa cópia de segurança restaurada).
-            Por segurança eles não viajam junto: informe-os de novo.
+            {t("Os dados de acesso foram salvos em outro computador (por exemplo, numa cópia de segurança restaurada). Por segurança eles não viajam junto: informe-os de novo.")}
           </p>
         )}
-        <div className="segmented" role="radiogroup" aria-label="Ambiente">
+        <div className="segmented" role="radiogroup" aria-label={t("Ambiente")}>
           {environments.map((env) => (
             <label key={env} className={environment === env ? "is-on" : undefined}>
               <input type="radio" checked={environment === env} onChange={() => setEnvironment(env)} />
-              {env === "sandbox" ? "Teste" : "Produção (valendo)"}
+              {env === "sandbox" ? t("Teste") : t("Produção (valendo)")}
             </label>
           ))}
         </div>
@@ -394,7 +393,7 @@ function ConfigureDialog({
               type="password"
               autoComplete="off"
               value={secrets[f.key] ?? ""}
-              placeholder={stored.has(f.key) ? "•••••••• (guardado; deixe em branco para manter)" : ""}
+              placeholder={stored.has(f.key) ? t("•••••••• (guardado; deixe em branco para manter)") : ""}
               onChange={(e) => setSecrets({ ...secrets, [f.key]: e.target.value })}
               error={fields[`secrets.${f.key}`]}
               hint={f.help ?? undefined}
@@ -412,23 +411,23 @@ function ConfigureDialog({
         )}
         <label className="check">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-          Ativada
+          {t("Ativada")}
         </label>
         {item.oauth && saved && <OAuthSection provider={item.id} onDone={onSaved} />}
         {item.oauth && !saved && (
-          <p className="muted small">Depois de salvar, autorize o acesso à sua conta pelo navegador.</p>
+          <p className="muted small">{t("Depois de salvar, autorize o acesso à sua conta pelo navegador.")}</p>
         )}
         <p className="muted small">
-          Os dados de acesso ficam guardados com criptografia neste computador e nunca aparecem no histórico.
+          {t("Os dados de acesso ficam guardados com criptografia neste computador e nunca aparecem no histórico.")}
         </p>
         <div className="row row--end">
           {saved && (
             <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => void remove()}>
-              Remover
+              {t("Remover")}
             </button>
           )}
           <button type="submit" className="btn btn--primary" disabled={busy}>
-            {busy ? "Salvando…" : "Salvar e testar"}
+            {busy ? t("Salvando…") : t("Salvar e testar")}
           </button>
         </div>
       </form>
@@ -483,16 +482,16 @@ function DurationField({
           min={0}
           max={maxAmount}
           step={unit === "min" ? 0.5 : 1}
-          placeholder="Padrão"
+          placeholder={t("Padrão")}
           value={amount}
           aria-invalid={!!error}
           onChange={(e) => update(e.target.value, unit)}
         />
-        <div className="segmented" role="radiogroup" aria-label={`Unidade de ${label.toLowerCase()}`}>
+        <div className="segmented" role="radiogroup" aria-label={t("Unidade de {v0}", { v0: label.toLowerCase() })}>
           {(["s", "min"] as const).map((u) => (
             <label key={u} className={unit === u ? "is-on" : undefined}>
               <input type="radio" checked={unit === u} onChange={() => update(amount, u)} />
-              {u === "s" ? "Segundos" : "Minutos"}
+              {u === "s" ? t("Segundos") : t("Minutos")}
             </label>
           ))}
         </div>
@@ -530,7 +529,7 @@ function FileField({
       <span className="field-label">{label}</span>
       <label className="btn btn--ghost file-btn">
         <input type="file" accept=".p12,.pfx" hidden onChange={(e) => void pick(e.target.files?.[0])} />
-        {name ?? (stored ? "Arquivo guardado · trocar…" : "Escolher arquivo…")}
+        {name ?? (stored ? t("Arquivo guardado · trocar…") : t("Escolher arquivo…"))}
       </label>
       {error ? <p className="field-error">{error}</p> : help ? <p className="field-hint">{help}</p> : null}
     </div>
@@ -549,7 +548,7 @@ function OAuthSection({ provider, onDone }: { provider: string; onDone: (message
     try {
       setUrl(await integrationsApi.authorize(provider));
     } catch (e) {
-      setError(errorText(e, "Não foi possível abrir a autorização."));
+      setError(errorText(e, t("Não foi possível abrir a autorização.")));
     }
   }
 
@@ -558,10 +557,10 @@ function OAuthSection({ provider, onDone }: { provider: string; onDone: (message
     setError(null);
     try {
       const out = await integrationsApi.oauthCode(provider, code);
-      if (out.status === "ok") await onDone(`Conta autorizada. ${out.status_detail ?? ""}`.trim());
-      else setError(out.status_detail ?? "A autorização não funcionou.");
+      if (out.status === "ok") await onDone(t("Conta autorizada. {v1}", { v1: out.status_detail ?? "" }).trim());
+      else setError(out.status_detail ?? t("A autorização não funcionou."));
     } catch (e) {
-      setError(errorText(e, "Não foi possível confirmar a autorização."));
+      setError(errorText(e, t("Não foi possível confirmar a autorização.")));
     } finally {
       setBusy(false);
     }
@@ -569,26 +568,25 @@ function OAuthSection({ provider, onDone }: { provider: string; onDone: (message
 
   return (
     <div className="panel panel--inset stack--tight">
-      <strong>Autorizar acesso à sua conta</strong>
+      <strong>{t("Autorizar acesso à sua conta")}</strong>
       <p className="muted small">
-        1. Clique em Autorizar: o navegador abre a página do serviço. 2. Entre e aceite. 3. Copie o código que
-        aparece no final e cole aqui.
+        {t("1. Clique em Autorizar: o navegador abre a página do serviço. 2. Entre e aceite. 3. Copie o código que aparece no final e cole aqui.")}
       </p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="row">
         <button type="button" className="btn btn--ghost" onClick={() => void open()}>
-          Autorizar no navegador
+          {t("Autorizar no navegador")}
         </button>
       </div>
       {url && (
         <p className="small muted">
-          Se o navegador não abriu, copie este endereço: <code style={{ wordBreak: "break-all" }}>{url}</code>
+          {t("Se o navegador não abriu, copie este endereço:")}{" "}<code style={{ wordBreak: "break-all" }}>{url}</code>
         </p>
       )}
-      <Field label="Código de autorização" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
+      <Field label={t("Código de autorização")} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
       <div className="row row--end">
         <button type="button" className="btn btn--primary" disabled={busy || !code.trim()} onClick={() => void confirm()}>
-          Confirmar código
+          {t("Confirmar código")}
         </button>
       </div>
     </div>

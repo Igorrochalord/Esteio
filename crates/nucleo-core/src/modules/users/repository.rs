@@ -4,7 +4,7 @@ use crate::error::CoreResult;
 use super::models::User;
 
 const COLUMNS: &str = "id, name, email, password_hash, role, is_active, pending, last_login_at, \
-                       created_at, updated_at, deleted_at";
+                       language, created_at, updated_at, deleted_at";
 
 pub async fn list_all(conn: &mut Conn) -> CoreResult<Vec<User>> {
     let sql = format!(

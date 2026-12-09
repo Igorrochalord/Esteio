@@ -62,6 +62,7 @@ Arquivos servidos como estão (ex.: `icon.png`).
 | `components/` | peças usadas em várias telas | `DataGrid` (planilha), `charts` (gráficos), `Tour` (tutorial por papel), `PlansNudge` (lembrete de planos), `PeriodPicker`, `Field`, `Dialog`, `AuthFrame` |
 | `layouts/` | molduras: menu lateral do sistema e área de entrada | `AppLayout`, `AuthLayout` |
 | `hooks/` | lógica de React compartilhada | `useAuth` (sessão e permissões), `useAsync` (carregar dados) |
+| `i18n/` | idiomas: `t()` / `tMsg()` e os dicionários `en.ts` e `es.ts` (chave = texto em português) | `t("Salvar")` |
 | `services/` | chamadas ao núcleo, tipos, textos e formatos | `api.ts` (`call`), `endpoints.ts`, `types.ts`, `labels.ts`, `format.ts` (R$, datas), `period.ts`, `theme.ts` |
 | `styles.css` | visual do app inteiro (cores da marca via `--brand*`) | |
 

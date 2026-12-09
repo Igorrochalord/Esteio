@@ -47,6 +47,15 @@ pub async fn me(core: State<'_, Core>) -> Res<Me> {
     auth::me(&ctx).await
 }
 
+/// Idioma da interface da própria pessoa; devolve o "me" atualizado.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn me_set_language(core: State<'_, Core>, language: String) -> Res<Me> {
+    let ctx = core.current().await?;
+    nucleo_core::modules::users::service::set_language(&ctx, &language).await?;
+    let ctx = core.current().await?;
+    auth::me(&ctx).await
+}
+
 /// Planos (preço e limites). Tabela pública e fixa: aparece na página "Planos" e também na
 /// vitrine da tela de entrada, antes do login. Hoje tudo está liberado.
 #[tauri::command(rename_all = "snake_case")]

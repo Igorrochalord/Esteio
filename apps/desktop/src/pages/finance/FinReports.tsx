@@ -10,6 +10,7 @@ import { financeApi } from "../../services/endpoints";
 import { money, moneyShort, toNum, tzOffset } from "../../services/format";
 import { presetPeriod, type Period } from "../../services/period";
 import type { CashFlow, Dre } from "../../services/types";
+import { t } from "../../i18n";
 
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const monthLabel = (k: string) => `${MONTHS[Number(k.slice(5, 7)) - 1]}/${k.slice(2, 4)}`;
@@ -26,44 +27,44 @@ export function CashFlowReport() {
   const { data, error, loading } = useAsync(() => financeApi.cashFlow({ from: period.from, to: period.to, group }), [period.from, period.to, group]);
   type Row = CashFlow["rows"][number];
   const columns: GridColumn<Row>[] = [
-    { key: "period", label: "Período", get: (r) => label(r.period) },
-    { key: "in", label: "Entradas", kind: "money", get: (r) => r.realized_in, total: "sum" },
-    { key: "out", label: "Saídas", kind: "money", get: (r) => r.realized_out, total: "sum" },
-    { key: "bal", label: "Saldo", kind: "money", get: (r) => r.balance },
-    { key: "pin", label: "A receber (previsto)", kind: "money", get: (r) => r.projected_in, total: "sum" },
-    { key: "pout", label: "A pagar (previsto)", kind: "money", get: (r) => r.projected_out, total: "sum" },
-    { key: "pbal", label: "Saldo previsto", kind: "money", get: (r) => r.projected_balance },
+    { key: "period", label: t("Período"), get: (r) => label(r.period) },
+    { key: "in", label: t("Entradas"), kind: "money", get: (r) => r.realized_in, total: "sum" },
+    { key: "out", label: t("Saídas"), kind: "money", get: (r) => r.realized_out, total: "sum" },
+    { key: "bal", label: t("Saldo"), kind: "money", get: (r) => r.balance },
+    { key: "pin", label: t("A receber (previsto)"), kind: "money", get: (r) => r.projected_in, total: "sum" },
+    { key: "pout", label: t("A pagar (previsto)"), kind: "money", get: (r) => r.projected_out, total: "sum" },
+    { key: "pbal", label: t("Saldo previsto"), kind: "money", get: (r) => r.projected_balance },
   ];
   return (
     <div className={loading ? "report is-loading" : "report"}>
       <div className="filters no-print">
         <PeriodPicker value={period} onChange={setPeriod} />
-        <select aria-label="Agrupar" value={group} onChange={(e) => setGroup(e.target.value as "day" | "month")}>
-          <option value="day">Por dia</option>
-          <option value="month">Por mês</option>
+        <select aria-label={t("Agrupar")} value={group} onChange={(e) => setGroup(e.target.value as "day" | "month")}>
+          <option value="day">{t("Por dia")}</option>
+          <option value="month">{t("Por mês")}</option>
         </select>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {data && (
         <>
           <div className="stats">
-            <StatTile label="Saldo no início" count={toNum(data.opening_balance)} format={money} />
-            <StatTile label="Saldo no fim (realizado)" count={toNum(data.closing_balance)} format={money} />
-            <StatTile label="Saldo previsto" count={toNum(data.projected_closing)} format={money} hint="incluindo títulos em aberto" />
+            <StatTile label={t("Saldo no início")} count={toNum(data.opening_balance)} format={money} />
+            <StatTile label={t("Saldo no fim (realizado)")} count={toNum(data.closing_balance)} format={money} />
+            <StatTile label={t("Saldo previsto")} count={toNum(data.projected_closing)} format={money} hint={t("incluindo títulos em aberto")} />
           </div>
           <section className="panel">
-            <h2>Entradas × saídas realizadas</h2>
+            <h2>{t("Entradas × saídas realizadas")}</h2>
             <ColumnChart
-              ariaLabel="Entradas e saídas por período"
-              legend={["Entradas", "Saídas"]}
+              ariaLabel={t("Entradas e saídas por período")}
+              legend={[t("Entradas"), t("Saídas")]}
               data={data.rows.map((r) => ({ key: r.period, label: label(r.period), value: toNum(r.realized_in), previous: toNum(r.realized_out) }))}
               format={money}
               axisFormat={moneyShort}
             />
           </section>
           <section className="panel">
-            <h2>Fluxo de caixa</h2>
-            <DataGrid rows={data.rows} columns={columns} rowKey={(r) => r.period} exportName="Fluxo de caixa" maxHeight="55vh" />
+            <h2>{t("Fluxo de caixa")}</h2>
+            <DataGrid rows={data.rows} columns={columns} rowKey={(r) => r.period} exportName={t("Fluxo de caixa")} maxHeight="55vh" />
           </section>
         </>
       )}
@@ -85,7 +86,7 @@ export function DreReport() {
   type Line = Dre["lines"][number];
   const columns: GridColumn<Line>[] = useMemo(
     () => [
-      { key: "label", label: "Demonstrativo", get: (l) => l.label, width: 280, render: (l) => <span className={l.kind === "subtotal" ? "dre-subtotal" : l.kind === "info" ? "muted" : undefined}>{l.label}</span> },
+      { key: "label", label: t("Demonstrativo"), get: (l) => l.label, width: 280, render: (l) => <span className={l.kind === "subtotal" ? "dre-subtotal" : l.kind === "info" ? "muted" : undefined}>{l.label}</span> },
       ...(data?.months ?? []).map(
         (m, i): GridColumn<Line> => ({
           key: m,
@@ -95,7 +96,7 @@ export function DreReport() {
           render: (l) => <span className={`${l.kind === "subtotal" ? "dre-subtotal" : ""} ${toNum(l.values[i]) < 0 ? "neg" : ""}`}>{money(l.values[i])}</span>,
         }),
       ),
-      { key: "total", label: "Total", kind: "money", get: (l) => l.total, render: (l) => <strong className={toNum(l.total) < 0 ? "neg" : undefined}>{money(l.total)}</strong> },
+      { key: "total", label: t("Total"), kind: "money", get: (l) => l.total, render: (l) => <strong className={toNum(l.total) < 0 ? "neg" : undefined}>{money(l.total)}</strong> },
     ],
     [data],
   );
@@ -104,27 +105,26 @@ export function DreReport() {
   return (
     <div className={loading ? "report is-loading" : "report"}>
       <div className="filters no-print">
-        <label className="row">De <input type="month" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} style={{ width: "auto" }} /></label>
-        <label className="row">até <input type="month" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} style={{ width: "auto" }} /></label>
-        <button type="button" className="btn btn--ghost" onClick={() => window.print()}><Printer size={16} aria-hidden /> Imprimir / PDF</button>
+        <label className="row">{t("De")}{" "}<input type="month" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} style={{ width: "auto" }} /></label>
+        <label className="row">{t("até")}{" "}<input type="month" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} style={{ width: "auto" }} /></label>
+        <button type="button" className="btn btn--ghost" onClick={() => window.print()}><Printer size={16} aria-hidden />{" "}{t("Imprimir / PDF")}</button>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {data && (
         <>
           <div className="stats">
-            <StatTile label="Receita bruta" count={toNum(revenue?.total)} format={money} />
-            <StatTile label="Resultado líquido" count={toNum(result?.total)} format={money} tone={toNum(result?.total) < 0 ? "warn" : undefined}
-              hint={toNum(revenue?.total) ? `margem ${((toNum(result?.total) / toNum(revenue?.total)) * 100).toFixed(1).replace(".", ",")}%` : undefined} />
+            <StatTile label={t("Receita bruta")} count={toNum(revenue?.total)} format={money} />
+            <StatTile label={t("Resultado líquido")} count={toNum(result?.total)} format={money} tone={toNum(result?.total) < 0 ? "warn" : undefined}
+              hint={toNum(revenue?.total) ? t("margem {v0}%", { v0: ((toNum(result?.total) / toNum(revenue?.total)) * 100).toFixed(1).replace(".", ",") }) : undefined} />
           </div>
           <section className="panel">
-            <h2>DRE gerencial</h2>
+            <h2>{t("DRE gerencial")}</h2>
             <p className="muted small">
-              Por competência: vendas pela data da venda (com o custo guardado em cada venda) e títulos pela data de emissão.
-              Lançamentos avulsos entram pela categoria. Valores negativos são custos e despesas.
+              {t("Por competência: vendas pela data da venda (com o custo guardado em cada venda) e títulos pela data de emissão. Lançamentos avulsos entram pela categoria. Valores negativos são custos e despesas.")}
             </p>
-            <DataGrid rows={data.lines} columns={columns} rowKey={(l) => l.key} exportName="DRE" rowClass={(l) => (l.kind === "subtotal" ? "is-subtotal" : undefined)} />
+            <DataGrid rows={data.lines} columns={columns} rowKey={(l) => l.key} exportName={t("DRE")} rowClass={(l) => (l.kind === "subtotal" ? "is-subtotal" : undefined)} />
           </section>
-          <p className="muted small no-print">{/* PLANO: DRE é relatório avançado (Platinum+) */}Relatório avançado: no futuro faz parte do plano Platinum; hoje está liberado. Gráfico mensal em Relatórios → Vendas.</p>
+          <p className="muted small no-print">{/* PLANO: DRE é relatório avançado (Platinum+) */}{t("Relatório avançado: no futuro faz parte do plano Platinum; hoje está liberado. Gráfico mensal em Relatórios → Vendas.")}</p>
         </>
       )}
     </div>
