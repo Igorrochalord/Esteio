@@ -7,6 +7,7 @@ import { Notice } from "../components/Notice";
 import { PasswordField } from "../components/PasswordField";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
+import { t } from "../i18n";
 
 // conveniência por computador: lembra o último e-mail usado (nunca a senha)
 const LAST_EMAIL_KEY = "nucleo.lastEmail";
@@ -52,7 +53,7 @@ export function LoginPage() {
       saveLastEmail(email, remember);
       navigate(state.from?.pathname ?? "/", { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Não foi possível entrar.");
+      setError(err instanceof ApiError ? err.message : t("Não foi possível entrar."));
       setPassword("");
     } finally {
       setBusy(false);
@@ -62,38 +63,37 @@ export function LoginPage() {
   return (
     <AuthFrame>
       <header className="auth-header">
-        <h1 className="auth-title">Entrar</h1>
-        <p className="muted">Use o e-mail e a senha cadastrados neste computador.</p>
+        <h1 className="auth-title">{t("Entrar")}</h1>
+        <p className="muted">{t("Use o e-mail e a senha cadastrados neste computador.")}</p>
       </header>
 
       {state.registered && !error && (
         <Notice tone="success">
-          Pedido de acesso enviado. Assim que um administrador aprovar, você já pode entrar com a
-          senha que criou.
+          {t("Pedido de acesso enviado. Assim que um administrador aprovar, você já pode entrar com a senha que criou.")}
         </Notice>
       )}
       {error && <Notice tone="error">{error}</Notice>}
 
       <form onSubmit={submit} className="stack">
-        <Field label="E-mail" type="email" autoComplete="username" required
+        <Field label={t("E-mail")} type="email" autoComplete="username" required
           autoFocus={!email} value={email} onChange={(e) => setEmail(e.target.value)} />
-        <PasswordField label="Senha" autoComplete="current-password" required
+        <PasswordField label={t("Senha")} autoComplete="current-password" required
           autoFocus={!!email} value={password} onChange={(e) => setPassword(e.target.value)} />
         <label className="check">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-          Lembrar meu e-mail neste computador
+          {t("Lembrar meu e-mail neste computador")}
         </label>
         <button className="btn btn--primary btn--block btn--large" disabled={busy}>
-          {busy ? "Entrando…" : "Entrar"}
+          {busy ? t("Entrando…") : t("Entrar")}
         </button>
       </form>
 
       <div className="auth-links">
         <p>
-          Ainda não tem acesso? <Link to="/cadastro">Pedir cadastro</Link>
+          {t("Ainda não tem acesso?")}{" "}<Link to="/cadastro">{t("Pedir cadastro")}</Link>
         </p>
         <p className="muted">
-          Esqueceu a senha? Peça a um administrador para redefinir em <strong>Pessoas</strong>.
+          {t("Esqueceu a senha? Peça a um administrador para redefinir em")}{" "}<strong>{t("Pessoas")}</strong>.
         </p>
       </div>
     </AuthFrame>

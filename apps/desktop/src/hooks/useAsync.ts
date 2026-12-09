@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError } from "../services/api";
+import { t } from "../i18n";
 
 /** Carrega dados ao montar e expõe reload. Simples de propósito. */
 export function useAsync<T>(load: () => Promise<T>, deps: unknown[] = []) {
@@ -17,7 +18,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[] = []) {
     try {
       setData(await run());
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Não foi possível carregar os dados.");
+      setError(e instanceof ApiError ? e.message : t("Não foi possível carregar os dados."));
     } finally {
       setLoading(false);
     }

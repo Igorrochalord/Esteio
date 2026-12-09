@@ -331,7 +331,7 @@ async fn export_then_import_roundtrip() {
         ],
     }];
     sheet::export_xlsx(&path, &sheets).unwrap();
-    let back = sheet::preview(&path).unwrap();
+    let back = sheet::preview(&path, None).unwrap();
     assert_eq!(back.headers[2], "Preço");
     assert_eq!(back.total_rows, 2);
     assert_eq!(back.sample[0][2], "0.8");
@@ -342,11 +342,13 @@ async fn export_then_import_roundtrip() {
                P1;Pão francês;Pães;un;0,80;0,35;100\n\
                P2;Queijo minas;Frios;kg;R$ 39,90;25;2,5\n\
                P3;;Pães;un;1;0;1\n\
-               P4;Coxinha;Salgados;caixa;5;2;10\n";
+               P4;Coxinha;Salgados;caixa;5;2;10\n\
+               P5;Kit festa;Kits;KIT;50;30;3\n\
+               P6;Instalação;Serviços;serviço;80;0;0\n";
     let latin1: Vec<u8> = csv.chars().map(|c| c as u32 as u8).collect();
     std::fs::write(&csv_path, latin1).unwrap();
 
-    let prev = sheet::preview(&csv_path).unwrap();
+    let prev = sheet::preview(&csv_path, None).unwrap();
     assert_eq!(prev.headers[1], "Descrição");
     let mapping: BTreeMap<String, usize> = prev.suggested.clone();
     assert_eq!(mapping["name"], 1);
@@ -358,7 +360,7 @@ async fn export_then_import_roundtrip() {
         update_existing: update,
     };
     let r = sheet::import_products(&ctx, req(false)).await.unwrap();
-    assert_eq!((r.created, r.updated, r.skipped), (2, 0, 0));
+    assert_eq!((r.created, r.updated, r.skipped), (4, 0, 0));
     let rows: Vec<usize> = r.errors.iter().map(|e| e.row).collect();
     assert_eq!(rows, [4, 5], "nome vazio e unidade desconhecida");
 
@@ -369,10 +371,15 @@ async fn export_then_import_roundtrip() {
         (d("39.9"), d("2.5"), "kg")
     );
     assert_eq!(queijo.category_name.as_deref(), Some("Frios"));
+    let unit_of = |code: &str| list.iter().find(|p| p.code == code).unwrap().unit.clone();
+    assert_eq!(
+        (unit_of("P5"), unit_of("P6")),
+        ("kit".into(), "serv".into())
+    );
 
     // de novo: sem atualizar, ignora; atualizando, ajusta o estoque pela contagem
     let r = sheet::import_products(&ctx, req(false)).await.unwrap();
-    assert_eq!((r.created, r.skipped), (0, 2));
+    assert_eq!((r.created, r.skipped), (0, 4));
     let r = sheet::import_products(&ctx, req(true)).await.unwrap();
-    assert_eq!(r.updated, 2);
+    assert_eq!(r.updated, 4);
 }

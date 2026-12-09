@@ -356,6 +356,39 @@ a {
   color: var(--muted);
   font-size: var(--t-xs);
 }
+/* idioma */
+.lang-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  font-size: var(--t-s);
+}
+.lang-picker svg {
+  flex: none;
+}
+.lang-picker select {
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  font-size: var(--t-s);
+}
+.lang-picker--sidebar {
+  margin: auto 0.4rem 0;
+}
+.lang-picker--sidebar select {
+  flex: 1;
+}
+.lang-picker--sidebar + .sidebar-user {
+  margin-top: 0;
+}
+.auth-main {
+  position: relative;
+}
+.lang-picker--corner {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
 .icon-btn {
   all: unset;
   box-sizing: border-box;
@@ -821,6 +854,19 @@ select:disabled {
 .segmented label.is-on {
   background: var(--brand);
   color: var(--brand-ink);
+}
+.duration-field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.duration-field input {
+  width: 8rem;
+}
+.duration-field .segmented {
+  align-self: stretch;
+  align-items: center;
 }
 .segmented input {
   position: absolute;

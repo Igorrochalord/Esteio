@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { t } from "../i18n";
 
 interface Props {
   open: boolean;
@@ -31,7 +32,7 @@ export function Dialog({ open, title, onClose, children, wide }: Props) {
     <dialog ref={ref} className={wide ? "dialog dialog--wide" : "dialog"} onClose={onClose} aria-labelledby={titleId}>
       <header className="dialog-header">
         <h2 id={titleId}>{title}</h2>
-        <button type="button" className="btn btn--ghost" onClick={onClose} aria-label="Fechar">
+        <button type="button" className="btn btn--ghost" onClick={onClose} aria-label={t("Fechar")}>
           ✕
         </button>
       </header>

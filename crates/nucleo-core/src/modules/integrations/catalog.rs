@@ -25,6 +25,8 @@ pub enum FieldKind {
     Secret,
     /// arquivo (ex.: certificado .p12/.pfx): base64, cifrado como os segredos
     File,
+    /// tempo: a tela mostra número + segundos/minutos; guarda o total em segundos (texto)
+    Duration,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -34,6 +36,8 @@ pub struct Field {
     pub kind: FieldKind,
     pub required: bool,
     pub help: Option<&'static str>,
+    /// limite (em segundos, para `Duration`)
+    pub max: Option<u32>,
 }
 
 impl Field {
@@ -49,6 +53,7 @@ impl Field {
             kind: FieldKind::Text,
             required,
             help: None,
+            max: None,
         }
     }
 
@@ -59,6 +64,7 @@ impl Field {
             kind: FieldKind::Secret,
             required,
             help: None,
+            max: None,
         }
     }
 
@@ -69,6 +75,19 @@ impl Field {
             kind: FieldKind::File,
             required,
             help: None,
+            max: None,
+        }
+    }
+
+    /// Tempo em segundos, de 0 até `max_secs`.
+    pub const fn duration(key: &'static str, label: &'static str, max_secs: u32) -> Self {
+        Self {
+            key,
+            label,
+            kind: FieldKind::Duration,
+            required: false,
+            help: None,
+            max: Some(max_secs),
         }
     }
 

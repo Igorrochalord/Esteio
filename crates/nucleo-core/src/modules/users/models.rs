@@ -14,6 +14,8 @@ pub struct User {
     /// autocadastro aguardando aprovação de um administrador
     pub pending: bool,
     pub last_login_at: Option<String>,
+    /// idioma da interface (pt-BR, en, es); `None` = ainda não escolheu
+    pub language: Option<String>,
     pub created_at: String,
     pub updated_at: String,
     /// recusa de autocadastro = exclusão lógica

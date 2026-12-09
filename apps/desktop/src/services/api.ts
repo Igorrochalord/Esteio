@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
+import { t, tMsg } from "../i18n";
+
 /** Erro devolvido pelo núcleo (`CoreError`): `message` já vem pronta para o usuário. */
 export class ApiError extends Error {
   readonly code: string;
@@ -30,10 +32,12 @@ interface CoreErrorPayload {
 function toError(raw: unknown): ApiError {
   if (raw && typeof raw === "object" && "message" in raw) {
     const e = raw as CoreErrorPayload;
-    return new ApiError(e.message ?? "Ocorreu um erro inesperado.", e.code, e.fields ?? {});
+    // mensagens do núcleo vêm em português; aqui saem no idioma de quem usa
+    const fields = Object.fromEntries(Object.entries(e.fields ?? {}).map(([k, v]) => [k, tMsg(v)]));
+    return new ApiError(e.message ? tMsg(e.message) : t("Ocorreu um erro inesperado."), e.code, fields);
   }
-  if (typeof raw === "string") return new ApiError(raw);
-  return new ApiError("Ocorreu um erro inesperado. Tente novamente.");
+  if (typeof raw === "string") return new ApiError(tMsg(raw));
+  return new ApiError(t("Ocorreu um erro inesperado. Tente novamente."));
 }
 
 /** Chama um comando do núcleo (Rust). Não há rede: tudo roda neste computador. */

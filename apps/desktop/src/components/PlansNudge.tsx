@@ -1,6 +1,7 @@
 import { Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { t } from "../i18n";
 
 /** Intervalo do lembrete de planos (pedido do produto: a cada 5 minutos com sessão aberta). */
 export const PLAN_NUDGE_INTERVAL_MS = 5 * 60 * 1000;
@@ -35,8 +36,8 @@ export function PlansNudge({ enabled, paused }: { enabled: boolean; paused: bool
         <Sparkles size={20} aria-hidden />
       </span>
       <div>
-        <strong>Conheça os planos do Núcleo ERP</strong>
-        <p className="muted small">Hoje tudo está liberado. Veja o que cada plano vai oferecer: NFS-e, ordens de serviço, DRE e mais.</p>
+        <strong>{t("Conheça os planos do Núcleo ERP")}</strong>
+        <p className="muted small">{t("Hoje tudo está liberado. Veja o que cada plano vai oferecer: NFS-e, ordens de serviço, DRE e mais.")}</p>
         <div className="row">
           <button
             type="button"
@@ -46,14 +47,14 @@ export function PlansNudge({ enabled, paused }: { enabled: boolean; paused: bool
               navigate("/planos");
             }}
           >
-            Ver planos
+            {t("Ver planos")}
           </button>
           <button type="button" className="btn btn--ghost" onClick={() => setVisible(false)}>
-            Agora não
+            {t("Agora não")}
           </button>
         </div>
       </div>
-      <button type="button" className="icon-btn nudge-close" aria-label="Fechar" onClick={() => setVisible(false)}>
+      <button type="button" className="icon-btn nudge-close" aria-label={t("Fechar")} onClick={() => setVisible(false)}>
         <X size={16} aria-hidden />
       </button>
     </aside>

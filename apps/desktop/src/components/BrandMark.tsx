@@ -1,4 +1,5 @@
 import { initials } from "../services/theme";
+import { t } from "../i18n";
 
 interface Props {
   name: string;
@@ -10,7 +11,7 @@ interface Props {
 export function BrandMark({ name, logoUrl, size = 40 }: Props) {
   if (logoUrl) {
     return (
-      <img className="brand-mark" src={logoUrl} alt={`Logo de ${name}`} width={size} height={size} />
+      <img className="brand-mark" src={logoUrl} alt={t("Logo de {name}", { name })} width={size} height={size} />
     );
   }
   return (

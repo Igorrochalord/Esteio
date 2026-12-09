@@ -25,12 +25,15 @@ import { NavLink, Outlet, useLocation } from "react-router";
 
 import { BrandMark } from "../components/BrandMark";
 import { SidebarConnection } from "../components/ConnectionStatus";
+import { LanguagePicker } from "../components/LanguagePicker";
+import { PixPaidAlert } from "../components/PixPaidAlert";
 import { PlansNudge } from "../components/PlansNudge";
 import { Tour } from "../components/Tour";
 import { useAuth } from "../hooks/useAuth";
 import { ROLE_LABEL } from "../services/labels";
 import { initials } from "../services/theme";
 import { applyThemeMode, getThemeMode, nextThemeMode, type ThemeMode } from "../services/themeMode";
+import { t, tMsg } from "../i18n";
 
 interface Link {
   to: string;
@@ -40,7 +43,7 @@ interface Link {
   end?: boolean;
 }
 
-const THEME_LABEL: Record<ThemeMode, string> = { system: "Tema automático", light: "Tema claro", dark: "Tema escuro" };
+const THEME_LABEL: Record<ThemeMode, string> = { system: t("Tema automático"), light: t("Tema claro"), dark: t("Tema escuro") };
 const THEME_ICON: Record<ThemeMode, LucideIcon> = { system: Monitor, light: Sun, dark: Moon };
 
 export function AppLayout() {
@@ -60,8 +63,8 @@ export function AppLayout() {
       /* sem armazenamento: não insiste */
     }
     if (!seen) {
-      const t = window.setTimeout(() => setTourOpen(true), 700);
-      return () => window.clearTimeout(t);
+      const timer = window.setTimeout(() => setTourOpen(true), 700);
+      return () => window.clearTimeout(timer);
     }
   }, [tourKey]);
 
@@ -80,24 +83,24 @@ export function AppLayout() {
   const sections: { title?: string; links: Link[] }[] = [
     {
       links: [
-        { to: "/", label: "Início", icon: House, show: true, end: true },
-        { to: "/vendas", label: "Vendas", icon: ShoppingCart, show: can("sales") },
-        { to: "/produtos", label: "Produtos", icon: Boxes, show: can("products") },
-        { to: "/clientes", label: "Clientes", icon: UserRound, show: can("customers") },
-        { to: "/os", label: "Ordens de serviço", icon: ClipboardList, show: can("service_orders") },
-        { to: "/financeiro", label: "Financeiro", icon: Landmark, show: can("finance") },
-        { to: "/relatorios", label: "Relatórios", icon: BarChart3, show: can("reports") },
+        { to: "/", label: t("Início"), icon: House, show: true, end: true },
+        { to: "/vendas", label: t("Vendas"), icon: ShoppingCart, show: can("sales") },
+        { to: "/produtos", label: t("Produtos"), icon: Boxes, show: can("products") },
+        { to: "/clientes", label: t("Clientes"), icon: UserRound, show: can("customers") },
+        { to: "/os", label: t("Ordens de serviço"), icon: ClipboardList, show: can("service_orders") },
+        { to: "/financeiro", label: t("Financeiro"), icon: Landmark, show: can("finance") },
+        { to: "/relatorios", label: t("Relatórios"), icon: BarChart3, show: can("reports") },
       ],
     },
     {
-      title: "Administração",
+      title: t("Administração"),
       links: [
-        { to: "/usuarios", label: "Pessoas", icon: Users, show: can("users") },
-        { to: "/empresa", label: "Empresa", icon: Building2, show: can("settings") },
-        { to: "/auditoria", label: "Histórico", icon: History, show: can("audit") },
-        { to: "/integracoes", label: "Integrações", icon: Plug, show: can("integrations") },
-        { to: "/backup", label: "Cópias de segurança", icon: DatabaseBackup, show: can("backup", "write") },
-        { to: "/planos", label: "Planos", icon: Gem, show: canBuy },
+        { to: "/usuarios", label: t("Pessoas"), icon: Users, show: can("users") },
+        { to: "/empresa", label: t("Empresa"), icon: Building2, show: can("settings") },
+        { to: "/auditoria", label: t("Histórico"), icon: History, show: can("audit") },
+        { to: "/integracoes", label: t("Integrações"), icon: Plug, show: can("integrations") },
+        { to: "/backup", label: t("Cópias de segurança"), icon: DatabaseBackup, show: can("backup", "write") },
+        { to: "/planos", label: t("Planos"), icon: Gem, show: canBuy },
       ],
     },
   ];
@@ -110,7 +113,7 @@ export function AppLayout() {
           <BrandMark name={me.company.name} logoUrl={me.company.logo_url} size={36} />
           <span className="sidebar-company">{me.company.name}</span>
         </div>
-        <nav aria-label="Principal">
+        <nav aria-label={t("Principal")}>
           {sections.map((section, i) => {
             const links = section.links.filter((l) => l.show);
             if (!links.length) return null;
@@ -133,17 +136,18 @@ export function AppLayout() {
         </nav>
         <SidebarConnection showQueue={can("integrations")} />
         <button type="button" className="sidebar-help" onClick={() => setTourOpen(true)}>
-          <CircleHelp size={18} strokeWidth={1.9} aria-hidden /> Como usar
+          <CircleHelp size={18} strokeWidth={1.9} aria-hidden />{" "}{t("Como usar")}
         </button>
         {me.plan && (
-          <NavLink to={canBuy ? "/planos" : "/"} className="plan-badge" title={me.plan.note}>
+          <NavLink to={canBuy ? "/planos" : "/"} className="plan-badge" title={tMsg(me.plan.note)}>
             <Sparkles size={16} aria-hidden />
             <span>
-              <strong>{me.plan.label}</strong>
-              {me.plan.unlimited ? "Tudo liberado no lançamento" : me.plan.note}
+              <strong>{tMsg(me.plan.label)}</strong>
+              {me.plan.unlimited ? t("Tudo liberado no lançamento") : tMsg(me.plan.note)}
             </span>
           </NavLink>
         )}
+        <LanguagePicker className="lang-picker--sidebar" />
         <div className="sidebar-user">
           <span className="avatar" aria-hidden>{initials(me.user.name) || "?"}</span>
           <span>
@@ -155,8 +159,8 @@ export function AppLayout() {
             <button
               type="button"
               className="icon-btn"
-              title={`${THEME_LABEL[theme]} (clique para trocar)`}
-              aria-label={`${THEME_LABEL[theme]}. Trocar tema`}
+              title={t("{v0} (clique para trocar)", { v0: THEME_LABEL[theme] })}
+              aria-label={t("{v0}. Trocar tema", { v0: THEME_LABEL[theme] })}
               onClick={() => {
                 const next = nextThemeMode(theme);
                 applyThemeMode(next);
@@ -165,7 +169,7 @@ export function AppLayout() {
             >
               <ThemeIcon size={17} aria-hidden />
             </button>
-            <button type="button" className="icon-btn" title="Sair" aria-label="Sair" onClick={() => void logout()}>
+            <button type="button" className="icon-btn" title={t("Sair")} aria-label={t("Sair")} onClick={() => void logout()}>
               <LogOut size={17} aria-hidden />
             </button>
           </span>
@@ -173,6 +177,7 @@ export function AppLayout() {
       </aside>
       <Tour open={tourOpen} role={me.user.role} firstName={me.user.name.split(" ")[0]} company={me.company.name} onClose={closeTour} />
       <PlansNudge enabled={canBuy} paused={tourOpen} />
+      <PixPaidAlert enabled={can("sales", "read")} />
       <main className="content">
         {/* a key reinicia a animação de entrada a cada troca de tela */}
         <div key={location.pathname}>

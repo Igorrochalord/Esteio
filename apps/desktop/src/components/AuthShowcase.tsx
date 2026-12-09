@@ -15,6 +15,7 @@ import { authApi } from "../services/endpoints";
 import { money, toNum } from "../services/format";
 import { PLAN_COPY } from "../services/plans";
 import type { PlanItem } from "../services/types";
+import { t } from "../i18n";
 
 /** Tempo de cada slide na tela. */
 const SLIDE_MS = 6500;
@@ -34,41 +35,41 @@ const ABOUT: Slide[] = [
     key: "vendas",
     icon: ShoppingCart,
     kicker: "Sobre o sistema",
-    title: "Vendas e estoque no mesmo lugar",
-    text: "Venda com leitor de código de barras, acompanhe o estoque mínimo e veja o lucro de cada venda.",
-    points: ["Caixa rápido (F9 finaliza)", "Estoque baixa sozinho", "Relatórios e curva ABC"],
+    title: t("Vendas e estoque no mesmo lugar"),
+    text: t("Venda com leitor de código de barras, acompanhe o estoque mínimo e veja o lucro de cada venda."),
+    points: [t("Caixa rápido (F9 finaliza)"), t("Estoque baixa sozinho"), t("Relatórios e curva ABC")],
   },
   {
     key: "pix",
     icon: QrCode,
     kicker: "Sobre o sistema",
-    title: "PIX com baixa automática",
-    text: "O QR Code aparece na tela da venda e o pagamento cai no financeiro sozinho quando o cliente paga.",
-    points: ["Mercado Pago, Asaas ou Efí", "Sem digitar nada no banco", "Funciona com a fila off-line"],
+    title: t("PIX com baixa automática"),
+    text: t("O QR Code aparece na tela da venda e o pagamento cai no financeiro sozinho quando o cliente paga."),
+    points: [t("Mercado Pago, Asaas ou Efí"), t("Sem digitar nada no banco"), t("Funciona com a fila off-line")],
   },
   {
     key: "financeiro",
     icon: Wallet,
     kicker: "Sobre o sistema",
-    title: "Financeiro sem planilha",
-    text: "Contas a pagar e a receber, extrato do banco, fluxo de caixa e DRE, alimentados pelas vendas.",
-    points: ["Fiado vira conta a receber", "Importa extrato OFX", "DRE por competência"],
+    title: t("Financeiro sem planilha"),
+    text: t("Contas a pagar e a receber, extrato do banco, fluxo de caixa e DRE, alimentados pelas vendas."),
+    points: [t("Fiado vira conta a receber"), t("Importa extrato OFX"), t("DRE por competência")],
   },
   {
     key: "os",
     icon: ClipboardList,
     kicker: "Sobre o sistema",
-    title: "Ordens de serviço no quadro",
-    text: "Abra a OS, lance peças e mão de obra, arraste entre as etapas e fature com um clique.",
-    points: ["Prazos e técnico responsável", "Imprimir OS", "Faturar gera a venda"],
+    title: t("Ordens de serviço no quadro"),
+    text: t("Abra a OS, lance peças e mão de obra, arraste entre as etapas e fature com um clique."),
+    points: [t("Prazos e técnico responsável"), t("Imprimir OS"), t("Faturar gera a venda")],
   },
   {
     key: "local",
     icon: HardDrive,
     kicker: "Sobre o sistema",
-    title: "Seus dados ficam com você",
-    text: "Tudo fica guardado neste computador, com cópias de segurança automáticas. Sem internet, o sistema continua vendendo.",
-    points: ["Cópias automáticas", "Credenciais cifradas", "Internet só para integrações"],
+    title: t("Seus dados ficam com você"),
+    text: t("Tudo fica guardado neste computador, com cópias de segurança automáticas. Sem internet, o sistema continua vendendo."),
+    points: [t("Cópias automáticas"), t("Credenciais cifradas"), t("Internet só para integrações")],
   },
 ];
 
@@ -79,11 +80,11 @@ function planSlides(plans: PlanItem[]): Slide[] {
     return {
       key: `plano-${p.plan}`,
       icon: Crown,
-      kicker: "Planos",
-      title: `Plano ${copy.name}`,
+      kicker: t("Planos"),
+      title: t("Plano {name}", { name: copy.name }),
       text: `${copy.tagline}. ${copy.audience}.`,
       points: copy.features.slice(0, 4),
-      price: free ? "Grátis" : `${money(p.price)}/mês`,
+      price: free ? t("Grátis") : t("{price}/mês", { price: money(p.price) }),
     };
   });
 }
@@ -128,8 +129,8 @@ export function AuthShowcase() {
   const stopped = paused || hover;
   useEffect(() => {
     if (stopped || slides.length < 2) return;
-    const t = window.setTimeout(() => setIndex((i) => (i + 1) % slides.length), SLIDE_MS);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % slides.length), SLIDE_MS);
+    return () => window.clearTimeout(timer);
   }, [index, stopped, slides.length]);
 
   const current = slides[index % slides.length];
@@ -139,8 +140,8 @@ export function AuthShowcase() {
   return (
     <section
       className="showcase"
-      aria-roledescription="carrossel"
-      aria-label="Conheça o sistema e os planos"
+      aria-roledescription={t("carrossel")}
+      aria-label={t("Conheça o sistema e os planos")}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onFocus={() => setHover(true)}
@@ -149,8 +150,8 @@ export function AuthShowcase() {
       <article
         key={current.key}
         className={`showcase-slide${current.price ? " showcase-slide--plan" : ""}`}
-        aria-roledescription="slide"
-        aria-label={`${(index % slides.length) + 1} de ${slides.length}`}
+        aria-roledescription={t("slide")}
+        aria-label={t("{v0} de {length}", { v0: (index % slides.length) + 1, length: slides.length })}
       >
         <span className="showcase-kicker">
           <Icon aria-hidden /> {current.kicker}
@@ -169,12 +170,12 @@ export function AuthShowcase() {
         <button
           type="button"
           className="showcase-toggle"
-          aria-label={paused ? "Continuar passando" : "Pausar"}
+          aria-label={paused ? t("Continuar passando") : t("Pausar")}
           onClick={() => setPaused((p) => !p)}
         >
           {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
         </button>
-        <div className="showcase-dots" role="group" aria-label="Escolher slide">
+        <div className="showcase-dots" role="group" aria-label={t("Escolher slide")}>
           {slides.map((s, i) => (
             <button
               key={s.key}

@@ -22,6 +22,8 @@ export interface User {
   /** autocadastro aguardando aprovação */
   pending: boolean;
   last_login_at: string | null;
+  /** idioma da interface; null = ainda não escolheu */
+  language: "pt-BR" | "en" | "es" | null;
   created_at: string;
 }
 
@@ -308,7 +310,29 @@ export interface ImportPreview {
   headers: string[];
   sample: string[][];
   total_rows: number;
-  suggested: Partial<Record<ImportField, number>>;
+  /** campo → coluna sugerida (campos de produto ou de venda, conforme a prévia) */
+  suggested: Partial<Record<ImportField | SalesImportField, number>>;
+}
+
+export type SalesImportField =
+  | "sale_ref"
+  | "date"
+  | "customer"
+  | "customer_document"
+  | "product"
+  | "qty"
+  | "unit_price"
+  | "discount"
+  | "payment"
+  | "seller"
+  | "notes";
+
+export interface SalesImportResult {
+  sales: number;
+  items: number;
+  customers_created: number;
+  skipped: number;
+  errors: { row: number; message: string }[];
 }
 
 export interface ImportResult {
@@ -519,9 +543,11 @@ export type IntegrationKind = "pix" | "nfse" | "marketplace" | "other";
 export interface IntegrationField {
   key: string;
   label: string;
-  kind: "text" | "secret" | "file";
+  kind: "text" | "secret" | "file" | "duration";
   required: boolean;
   help: string | null;
+  /** limite em segundos (campo de tempo) */
+  max: number | null;
 }
 
 export interface IntegrationOut {

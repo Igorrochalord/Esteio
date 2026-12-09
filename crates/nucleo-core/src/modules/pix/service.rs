@@ -478,6 +478,23 @@ pub async fn for_sale(core: &Core, ctx: &Ctx, sale_id: &str) -> CoreResult<Optio
     }
 }
 
+/// Cobranças que viraram "pago" depois de `since` (aviso na tela, mesmo com a venda fechada).
+pub async fn paid_since(core: &Core, ctx: &Ctx, since: &str) -> CoreResult<Vec<PixCharge>> {
+    let mut conn = ctx.db.acquire().await?;
+    let sql = format!(
+        "{SELECT} AND c.status = 'pago' AND c.updated_at > ? ORDER BY c.updated_at, c.id LIMIT 20"
+    );
+    let rows: Vec<ChargeRow> = sqlx::query_as(&sql)
+        .bind(since)
+        .fetch_all(&mut *conn)
+        .await?;
+    let mut list = Vec::with_capacity(rows.len());
+    for r in rows {
+        list.push(out(core, &mut conn, r).await?);
+    }
+    Ok(list)
+}
+
 /// "Já pagou?": roda agora a geração/consulta pendente desta cobrança e devolve a situação.
 pub async fn check(core: &Core, ctx: &Ctx, id: &str) -> CoreResult<PixCharge> {
     let mut conn = ctx.db.acquire().await?;

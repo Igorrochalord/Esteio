@@ -94,6 +94,7 @@ pub async fn onboard(core: &Core, data: OnboardingInput) -> CoreResult<Me> {
         is_active: true,
         pending: false,
         last_login_at: Some(now.clone()),
+        language: None,
         created_at: now.clone(),
         updated_at: now,
         deleted_at: None,

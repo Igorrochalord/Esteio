@@ -5,6 +5,7 @@ import { NavLink } from "react-router";
 import { useOnline } from "../hooks/useOnline";
 import { integrationsApi } from "../services/endpoints";
 import type { QueueSummary } from "../services/types";
+import { t } from "../i18n";
 
 export function ConnectionPill() {
   const online = useOnline();
@@ -12,7 +13,7 @@ export function ConnectionPill() {
   return (
     <span className={online ? "conn conn--on" : "conn conn--off"} role="status">
       <Icon size={15} aria-hidden />
-      {online ? "On-line" : "Sem internet"}
+      {online ? t("On-line") : t("Sem internet")}
     </span>
   );
 }
@@ -33,10 +34,10 @@ export function SidebarConnection({ showQueue }: { showQueue: boolean }) {
           /* sem permissão ou sessão encerrada: só não mostra */
         });
     void load();
-    const t = window.setInterval(load, 30_000);
+    const timer = window.setInterval(load, 30_000);
     return () => {
       alive = false;
-      window.clearInterval(t);
+      window.clearInterval(timer);
     };
   }, [showQueue]);
 
@@ -47,13 +48,13 @@ export function SidebarConnection({ showQueue }: { showQueue: boolean }) {
 
   const text = !online
     ? waiting
-      ? `Sem internet · ${waiting} na fila`
-      : "Sem internet · tudo funciona"
+      ? t("Sem internet · {waiting} na fila", { waiting })
+      : t("Sem internet · tudo funciona")
     : failed
-      ? `${failed} envio(s) com falha`
+      ? t("{failed} envio(s) com falha", { failed })
       : waiting
         ? `Enviando ${waiting}…`
-        : "Integrações em dia";
+        : t("Integrações em dia");
   const tone = !online || failed ? "conn conn--off" : "conn conn--on";
   const Icon = online ? Wifi : WifiOff;
   const body = (

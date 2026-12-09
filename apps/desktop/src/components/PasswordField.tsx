@@ -1,6 +1,7 @@
 import { useState, type ComponentProps, type KeyboardEvent } from "react";
 
 import { Field } from "./Field";
+import { t } from "../i18n";
 
 type Props = Omit<ComponentProps<typeof Field>, "type" | "action">;
 
@@ -19,7 +20,7 @@ export function PasswordField({ hint, onKeyUp, ...props }: Props) {
       {...props}
       type={visible ? "text" : "password"}
       onKeyUp={checkCaps}
-      hint={capsLock ? <span className="caps-warning">Caps Lock está ativado.</span> : hint}
+      hint={capsLock ? <span className="caps-warning">{t("Caps Lock está ativado.")}</span> : hint}
       action={
         <button
           type="button"
@@ -27,7 +28,7 @@ export function PasswordField({ hint, onKeyUp, ...props }: Props) {
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
         >
-          {visible ? "Ocultar" : "Mostrar"}
+          {visible ? t("Ocultar") : t("Mostrar")}
         </button>
       }
     />

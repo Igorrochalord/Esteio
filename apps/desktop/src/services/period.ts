@@ -1,5 +1,6 @@
 // Períodos de filtro em dias locais (vendas e relatórios).
 import { isoDay, localDayStart, nextDay } from "./format";
+import { t } from "../i18n";
 
 /** Período em dias locais, inclusivo nas duas pontas (AAAA-MM-DD). */
 export interface Period {
@@ -11,14 +12,14 @@ export interface Period {
 export type PresetKey = "today" | "yesterday" | "7d" | "30d" | "month" | "last_month" | "year" | "custom";
 
 export const LABELS: Record<PresetKey, string> = {
-  today: "Hoje",
-  yesterday: "Ontem",
-  "7d": "Últimos 7 dias",
-  "30d": "Últimos 30 dias",
-  month: "Este mês",
-  last_month: "Mês passado",
-  year: "Este ano",
-  custom: "Personalizado",
+  today: t("Hoje"),
+  yesterday: t("Ontem"),
+  "7d": t("Últimos 7 dias"),
+  "30d": t("Últimos 30 dias"),
+  month: t("Este mês"),
+  last_month: t("Mês passado"),
+  year: t("Este ano"),
+  custom: t("Personalizado"),
 };
 
 export function presetPeriod(preset: PresetKey, base = new Date()): Period {

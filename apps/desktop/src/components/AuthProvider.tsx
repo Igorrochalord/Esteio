@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { AuthContext, type AuthState, type AuthStatus } from "../hooks/authContext";
+import { changeLanguage, getLanguage, hasStoredLanguage } from "../i18n";
 import { onSessionExpired } from "../services/api";
 import { authApi } from "../services/endpoints";
 import { applyBranding } from "../services/theme";
@@ -13,6 +14,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
 
   const startSession = useCallback((data: Me) => {
+    // idioma é da pessoa: o salvo no perfil vale; sem escolha ainda, grava o deste computador
+    const saved = data.user.language;
+    if (saved && saved !== getLanguage()) {
+      changeLanguage(saved);
+      return;
+    }
+    if (!saved && hasStoredLanguage()) authApi.setLanguage(getLanguage()).catch(() => undefined);
     setMe(data);
     setStatus("authenticated");
     applyBranding(data.company);

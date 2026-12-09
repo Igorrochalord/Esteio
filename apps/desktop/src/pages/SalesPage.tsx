@@ -10,18 +10,22 @@ import { useAsync } from "../hooks/useAsync";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError } from "../services/api";
 import { PixPanel } from "../components/PixPanel";
+import { SalesImportWizard } from "../components/SalesImport";
 import { customersApi, pixApi, productsApi, salesApi } from "../services/endpoints";
 import { dateTime, decimalInput, money, parseDecimal, qty, toNum, tzOffset } from "../services/format";
 import { PAYMENT_LABEL } from "../services/labels";
 import { periodBounds, presetPeriod, type Period } from "../services/period";
 import type { Customer, PaymentMethod, PixProviderOption, Product, Sale, SaleItem } from "../services/types";
 import { CustomerForm } from "./CustomersPage";
+import { t } from "../i18n";
 
 const PAYMENTS: PaymentMethod[] = ["dinheiro", "pix", "debito", "credito", "fiado", "outro"];
 
 export function SalesPage() {
   const { can } = useAuth();
   const canSell = can("sales", "write");
+  const canImport = can("sales", "manage");
+  const [importing, setImporting] = useState(false);
   const [period, setPeriod] = useState<Period>(() => presetPeriod("month"));
   const [status, setStatus] = useState("");
   const [params, setParams] = useSearchParams();
@@ -39,23 +43,23 @@ export function SalesPage() {
   const showProfit = (data ?? []).some((s) => s.profit != null);
 
   const columns: GridColumn<Sale>[] = [
-    { key: "number", label: "Nº", kind: "number", get: (s) => s.number, width: 60 },
-    { key: "sold_at", label: "Data", kind: "datetime", get: (s) => s.sold_at },
-    { key: "customer", label: "Cliente", get: (s) => s.customer_name ?? "Consumidor" },
-    { key: "seller", label: "Vendedor", get: (s) => s.seller_name },
-    { key: "payment", label: "Pagamento", get: (s) => PAYMENT_LABEL[s.payment_method] ?? s.payment_method },
-    { key: "items", label: "Itens", kind: "number", get: (s) => s.item_count },
-    { key: "discount", label: "Desconto", kind: "money", get: (s) => s.discount, total: "sum" },
-    { key: "total", label: "Total", kind: "money", get: (s) => s.total, total: "sum" },
+    { key: "number", label: t("Nº"), kind: "number", get: (s) => s.number, width: 60 },
+    { key: "sold_at", label: t("Data"), kind: "datetime", get: (s) => s.sold_at },
+    { key: "customer", label: t("Cliente"), get: (s) => s.customer_name ?? t("Consumidor") },
+    { key: "seller", label: t("Vendedor"), get: (s) => s.seller_name },
+    { key: "payment", label: t("Pagamento"), get: (s) => PAYMENT_LABEL[s.payment_method] ?? s.payment_method },
+    { key: "items", label: t("Itens"), kind: "number", get: (s) => s.item_count },
+    { key: "discount", label: t("Desconto"), kind: "money", get: (s) => s.discount, total: "sum" },
+    { key: "total", label: t("Total"), kind: "money", get: (s) => s.total, total: "sum" },
     ...(showProfit
-      ? ([{ key: "profit", label: "Lucro", kind: "money", get: (s) => s.profit, total: "sum" }] satisfies GridColumn<Sale>[])
+      ? ([{ key: "profit", label: t("Lucro"), kind: "money", get: (s) => s.profit, total: "sum" }] satisfies GridColumn<Sale>[])
       : []),
     {
       key: "status",
-      label: "Situação",
-      get: (s) => (s.status === "cancelada" ? "Cancelada" : "Concluída"),
+      label: t("Situação"),
+      get: (s) => (s.status === "cancelada" ? t("Cancelada") : t("Concluída")),
       render: (s) =>
-        s.status === "cancelada" ? <span className="tag tag--danger">Cancelada</span> : <span className="tag tag--ok">Concluída</span>,
+        s.status === "cancelada" ? <span className="tag tag--danger">{t("Cancelada")}</span> : <span className="tag tag--ok">{t("Concluída")}</span>,
     },
   ];
 
@@ -63,19 +67,26 @@ export function SalesPage() {
     <div className="page page--wide">
       <header className="page-header">
         <div>
-          <h1>Vendas</h1>
-          <p className="muted">Enter ou duplo clique numa venda abre os detalhes.</p>
+          <h1>{t("Vendas")}</h1>
+          <p className="muted">{t("Enter ou duplo clique numa venda abre os detalhes.")}</p>
         </div>
-        {canSell && (
-          <button className="btn btn--primary btn--large" onClick={() => setCreating(true)}>
-            Nova venda
-          </button>
-        )}
+        <div className="row">
+          {canImport && (
+            <button className="btn btn--ghost" onClick={() => setImporting(true)}>
+              {t("Importar planilha")}
+            </button>
+          )}
+          {canSell && (
+            <button className="btn btn--primary btn--large" onClick={() => setCreating(true)}>
+              {t("Nova venda")}
+            </button>
+          )}
+        </div>
       </header>
       {error && <Notice tone="error">{error}</Notice>}
       {notice && <Notice tone="success">{notice}</Notice>}
       {loading && !data ? (
-        <p className="muted">Carregando…</p>
+        <p className="muted">{t("Carregando…")}</p>
       ) : (
         <DataGrid
           rows={data ?? []}
@@ -83,31 +94,31 @@ export function SalesPage() {
           rowKey={(s) => s.id}
           onRowOpen={(s) => setOpenSale(s.id)}
           rowClass={(s) => (s.status === "cancelada" ? "is-canceled" : undefined)}
-          exportName="Vendas"
-          emptyText="Nenhuma venda no período."
+          exportName={t("Vendas")}
+          emptyText={t("Nenhuma venda no período.")}
           initialSort={{ key: "sold_at", dir: "desc" }}
           toolbar={
             <>
               <PeriodPicker value={period} onChange={setPeriod} />
-              <select aria-label="Situação" value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="">Todas</option>
-                <option value="concluida">Concluídas</option>
-                <option value="cancelada">Canceladas</option>
+              <select aria-label={t("Situação")} value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="">{t("Todas")}</option>
+                <option value="concluida">{t("Concluídas")}</option>
+                <option value="cancelada">{t("Canceladas")}</option>
               </select>
             </>
           }
         />
       )}
 
-      <Dialog wide open={creating} title="Nova venda" onClose={() => setCreating(false)}>
+      <Dialog wide open={creating} title={t("Nova venda")} onClose={() => setCreating(false)}>
         {creating && (
           <NewSaleForm
             onDone={async (s, pixCharged) => {
               setCreating(false);
               setNotice(
                 pixCharged
-                  ? `Venda nº ${s.number} registrada: ${money(s.total)}. Aguardando o PIX; a baixa é automática.`
-                  : `Venda nº ${s.number} registrada: ${money(s.total)} (${PAYMENT_LABEL[s.payment_method]}).`,
+                  ? t("Venda nº {number} registrada: {v1}. Aguardando o PIX; a baixa é automática.", { number: s.number, v1: money(s.total) })
+                  : t("Venda nº {number} registrada: {v1} ({v2}).", { number: s.number, v1: money(s.total), v2: PAYMENT_LABEL[s.payment_method] }),
               );
               if (pixCharged) setPixSale(s);
               await reload();
@@ -115,27 +126,37 @@ export function SalesPage() {
           />
         )}
       </Dialog>
-      <Dialog wide open={!!pixSale} title="Receber com PIX" onClose={() => setPixSale(null)}>
+      <Dialog wide open={importing} title={t("Importar vendas de planilha")} onClose={() => setImporting(false)}>
+        {importing && (
+          <SalesImportWizard
+            onDone={async (r) => {
+              setNotice(t("Importação concluída: {sales} venda(s) com {items} item(ns).", { sales: r.sales, items: r.items }));
+              await reload();
+            }}
+          />
+        )}
+      </Dialog>
+      <Dialog wide open={!!pixSale} title={t("Receber com PIX")} onClose={() => setPixSale(null)}>
         {pixSale && (
           <div className="stack">
             <PixPanel
               saleId={pixSale.id}
-              onPaid={(c) => setNotice(`PIX da venda nº ${c.sale_number} recebido: ${money(c.amount)}.`)}
+              onPaid={(c) => setNotice(t("PIX da venda nº {sale_number} recebido: {v1}.", { sale_number: c.sale_number, v1: money(c.amount) }))}
             />
             <div className="row row--end">
               <button type="button" className="btn btn--ghost" onClick={() => setPixSale(null)}>
-                Fechar
+                {t("Fechar")}
               </button>
             </div>
           </div>
         )}
       </Dialog>
-      <Dialog wide open={!!openSale} title="Detalhes da venda" onClose={() => setOpenSale(null)}>
+      <Dialog wide open={!!openSale} title={t("Detalhes da venda")} onClose={() => setOpenSale(null)}>
         {openSale && (
           <SaleDetail
             id={openSale}
             onCanceled={async (s) => {
-              setNotice(`Venda nº ${s.number} cancelada; estoque devolvido.`);
+              setNotice(t("Venda nº {number} cancelada; estoque devolvido.", { number: s.number }));
               await reload();
             }}
           />
@@ -237,14 +258,14 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
 
   async function submit(e?: FormEvent) {
     e?.preventDefault();
-    if (!lines.length) return setError("Adicione pelo menos um produto.");
+    if (!lines.length) return setError(t("Adicione pelo menos um produto."));
     const items = [];
     for (const l of lines) {
       const q = parseDecimal(l.qty);
       const price = parseDecimal(l.unitPrice);
       const d = l.discount.trim() ? parseDecimal(l.discount) : null;
       if (!q || toNum(q) <= 0 || price == null || (l.discount.trim() && d == null)) {
-        return setError(`Confira a quantidade, o preço e o desconto de "${l.product.name}".`);
+        return setError(t("Confira a quantidade, o preço e o desconto de \"{name}\".", { name: l.product.name }));
       }
       items.push({
         product_id: l.product.id,
@@ -253,7 +274,7 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
         discount: d,
       });
     }
-    if (discount.trim() && parseDecimal(discount) == null) return setError("Desconto da venda inválido.");
+    if (discount.trim() && parseDecimal(discount) == null) return setError(t("Desconto da venda inválido."));
     setBusy(true);
     setError(null);
     try {
@@ -269,7 +290,7 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
       });
       await onDone(sale, payment === "pix" && !!pixChoice);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Não foi possível registrar a venda.");
+      setError(err instanceof ApiError ? err.message : t("Não foi possível registrar a venda."));
     } finally {
       setBusy(false);
     }
@@ -297,8 +318,8 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
             ref={searchRef}
             autoFocus
             type="search"
-            placeholder="Buscar produto por nome, código ou código de barras…"
-            aria-label="Buscar produto"
+            placeholder={t("Buscar produto por nome, código ou código de barras…")}
+            aria-label={t("Buscar produto")}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -316,7 +337,7 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
                     </span>
                     <span className="num">
                       {money(p.price)}
-                      {p.track_stock && <span className={p.below_min ? "stock-low" : "muted"}> · {qty(p.stock)} {p.unit}</span>}
+                      {p.track_stock && <span className={p.below_min ? "stock-low" : "muted"}> {t("· {stock} {unit}", { stock: qty(p.stock), unit: p.unit })}</span>}
                     </span>
                   </button>
                 </li>
@@ -329,12 +350,12 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
           <table className="table sale-items">
             <thead>
               <tr>
-                <th>Produto</th>
-                <th className="num">Qtd.</th>
-                <th className="num">Preço un.</th>
-                <th className="num">Desconto</th>
-                <th className="num">Total</th>
-                <th aria-label="Remover" />
+                <th>{t("Produto")}</th>
+                <th className="num">{t("Qtd.")}</th>
+                <th className="num">{t("Preço un.")}</th>
+                <th className="num">{t("Desconto")}</th>
+                <th className="num">{t("Total")}</th>
+                <th aria-label={t("Remover")} />
               </tr>
             </thead>
             <tbody>
@@ -344,27 +365,27 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
                   <tr key={l.product.id}>
                     <td>
                       {l.product.name}
-                      {overStock && <div className="field-error">Estoque: {qty(l.product.stock)} {l.product.unit}</div>}
+                      {overStock && <div className="field-error">{t("Estoque: {stock} {unit}", { stock: qty(l.product.stock), unit: l.product.unit })}</div>}
                     </td>
                     <td className="num">
-                      <input aria-label={`Quantidade de ${l.product.name}`} inputMode="decimal" className="cell-input"
+                      <input aria-label={t("Quantidade de {name}", { name: l.product.name })} inputMode="decimal" className="cell-input"
                         value={l.qty} onChange={(e) => setLine(i, { qty: e.target.value })} />
                     </td>
                     <td className="num">
                       {canSetPrice ? (
-                        <input aria-label={`Preço de ${l.product.name}`} inputMode="decimal" className="cell-input"
+                        <input aria-label={t("Preço de {name}", { name: l.product.name })} inputMode="decimal" className="cell-input"
                           value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: e.target.value })} />
                       ) : (
                         money(l.product.price)
                       )}
                     </td>
                     <td className="num">
-                      <input aria-label={`Desconto em ${l.product.name}`} inputMode="decimal" className="cell-input" placeholder="0,00"
+                      <input aria-label={t("Desconto em {name}", { name: l.product.name })} inputMode="decimal" className="cell-input" placeholder="0,00"
                         value={l.discount} onChange={(e) => setLine(i, { discount: e.target.value })} />
                     </td>
                     <td className="num">{money(lineCents(l) / 100)}</td>
                     <td>
-                      <button type="button" className="btn btn--ghost" aria-label={`Remover ${l.product.name}`}
+                      <button type="button" className="btn btn--ghost" aria-label={t("Remover {name}", { name: l.product.name })}
                         onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>✕</button>
                     </td>
                   </tr>
@@ -372,7 +393,7 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
               })}
               {!lines.length && (
                 <tr>
-                  <td colSpan={6} className="grid-empty">Busque e adicione produtos. Leitor de código de barras funciona aqui.</td>
+                  <td colSpan={6} className="grid-empty">{t("Busque e adicione produtos. Leitor de código de barras funciona aqui.")}</td>
                 </tr>
               )}
             </tbody>
@@ -383,21 +404,21 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
       <aside className="sale-side">
         {error && <Notice tone="error">{error}</Notice>}
         <div className="field">
-          <label htmlFor="ns-customer">Cliente</label>
+          <label htmlFor="ns-customer">{t("Cliente")}</label>
           <div className="row row--fill">
             <select id="ns-customer" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-              <option value="">Consumidor (sem cadastro)</option>
+              <option value="">{t("Consumidor (sem cadastro)")}</option>
               {(customers ?? []).filter((c) => c.active).map((c) => (
                 <option key={c.id} value={c.id}>{c.name}{c.city ? ` · ${c.city}` : ""}</option>
               ))}
             </select>
             {can("customers", "write") && (
-              <button type="button" className="btn btn--ghost" onClick={() => setNewCustomer(true)} aria-label="Novo cliente">+</button>
+              <button type="button" className="btn btn--ghost" onClick={() => setNewCustomer(true)} aria-label={t("Novo cliente")}>+</button>
             )}
           </div>
         </div>
         <div className="field">
-          <label htmlFor="ns-seller">Vendedor</label>
+          <label htmlFor="ns-seller">{t("Vendedor")}</label>
           <select id="ns-seller" value={sellerId} onChange={(e) => setSellerId(e.target.value)}>
             {(sellers ?? []).map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
@@ -405,8 +426,8 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
           </select>
         </div>
         <div className="field">
-          <span className="field-label">Pagamento</span>
-          <div className="pay-grid" role="radiogroup" aria-label="Pagamento">
+          <span className="field-label">{t("Pagamento")}</span>
+          <div className="pay-grid" role="radiogroup" aria-label={t("Pagamento")}>
             {PAYMENTS.map((p) => (
               <label key={p} className={payment === p ? "is-on" : undefined}>
                 <input type="radio" name="payment" checked={payment === p} onChange={() => setPayment(p)} />
@@ -415,30 +436,30 @@ function NewSaleForm({ onDone }: { onDone: (s: Sale, pixCharged: boolean) => Pro
             ))}
           </div>
           {payment === "pix" && !!pixProviders?.length && (
-            <select className="pix-choice" aria-label="Como receber o PIX" value={pixChoice}
+            <select className="pix-choice" aria-label={t("Como receber o PIX")} value={pixChoice}
               onChange={(e) => setPixProvider(e.target.value)}>
               {pixProviders.map((p) => (
                 <option key={p.id} value={p.id}>
-                  QR Code pelo {p.name}{p.sandbox ? " (teste)" : ""}
+                  {t("QR Code pelo {name}{valor}", { name: p.name, valor: p.sandbox ? t(" (teste)") : "" })}
                 </option>
               ))}
-              <option value="">Já recebi (conferi no app do banco)</option>
+              <option value="">{t("Já recebi (conferi no app do banco)")}</option>
             </select>
           )}
         </div>
-        <Field label="Desconto na venda (R$)" inputMode="decimal" placeholder="0,00" value={discount} onChange={(e) => setDiscount(e.target.value)} />
-        <Field label="Observação" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <Field label={t("Desconto na venda (R$)")} inputMode="decimal" placeholder="0,00" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+        <Field label={t("Observação")} value={notes} onChange={(e) => setNotes(e.target.value)} />
         <dl className="sale-totals">
-          <div><dt>Subtotal</dt><dd>{money(subtotal / 100)}</dd></div>
-          {discountCents > 0 && <div><dt>Desconto</dt><dd>− {money(discountCents / 100)}</dd></div>}
-          <div className="sale-total"><dt>Total</dt><dd>{money(total / 100)}</dd></div>
+          <div><dt>{t("Subtotal")}</dt><dd>{money(subtotal / 100)}</dd></div>
+          {discountCents > 0 && <div><dt>{t("Desconto")}</dt><dd>{t("− {discountCents}", { discountCents: money(discountCents / 100) })}</dd></div>}
+          <div className="sale-total"><dt>{t("Total")}</dt><dd>{money(total / 100)}</dd></div>
         </dl>
         <button className="btn btn--primary btn--block btn--large" disabled={busy || !lines.length}>
-          {busy ? "Registrando…" : "Finalizar venda (F9)"}
+          {busy ? t("Registrando…") : t("Finalizar venda (F9)")}
         </button>
       </aside>
 
-      <Dialog wide open={newCustomer} title="Novo cliente" onClose={() => setNewCustomer(false)}>
+      <Dialog wide open={newCustomer} title={t("Novo cliente")} onClose={() => setNewCustomer(false)}>
         {newCustomer && (
           <CustomerForm
             onDone={(c) => {
@@ -464,14 +485,14 @@ function SaleDetail({ id, onCanceled }: { id: string; onCanceled: (s: Sale) => P
   const [actionError, setActionError] = useState<string | null>(null);
 
   if (error) return <Notice tone="error">{error}</Notice>;
-  if (!sale) return <p className="muted">Carregando…</p>;
+  if (!sale) return <p className="muted">{t("Carregando…")}</p>;
 
   const itemColumns: GridColumn<SaleItem>[] = [
-    { key: "name", label: "Produto", get: (i) => i.product_name },
-    { key: "qty", label: "Qtd.", kind: "number", get: (i) => i.qty },
-    { key: "unit_price", label: "Preço un.", kind: "money", get: (i) => i.unit_price },
-    { key: "discount", label: "Desconto", kind: "money", get: (i) => i.discount, total: "sum" },
-    { key: "total", label: "Total", kind: "money", get: (i) => i.total, total: "sum" },
+    { key: "name", label: t("Produto"), get: (i) => i.product_name },
+    { key: "qty", label: t("Qtd."), kind: "number", get: (i) => i.qty },
+    { key: "unit_price", label: t("Preço un."), kind: "money", get: (i) => i.unit_price },
+    { key: "discount", label: t("Desconto"), kind: "money", get: (i) => i.discount, total: "sum" },
+    { key: "total", label: t("Total"), kind: "money", get: (i) => i.total, total: "sum" },
   ];
 
   async function cancel(e: FormEvent) {
@@ -483,45 +504,45 @@ function SaleDetail({ id, onCanceled }: { id: string; onCanceled: (s: Sale) => P
       setCanceling(false);
       await onCanceled(s);
     } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Não foi possível cancelar.");
+      setActionError(err instanceof ApiError ? err.message : t("Não foi possível cancelar."));
     }
   }
 
   return (
     <div className="stack">
       <div className="kv-grid">
-        <div><span>Venda</span><strong>nº {sale.number}</strong></div>
-        <div><span>Data</span><strong>{dateTime(sale.sold_at)}</strong></div>
-        <div><span>Cliente</span><strong>{sale.customer_name ?? "Consumidor"}</strong></div>
-        <div><span>Vendedor</span><strong>{sale.seller_name}</strong></div>
-        <div><span>Pagamento</span><strong>{PAYMENT_LABEL[sale.payment_method]}</strong></div>
-        <div><span>Total</span><strong>{money(sale.total)}</strong></div>
-        {sale.profit != null && <div><span>Lucro</span><strong>{money(sale.profit)}</strong></div>}
+        <div><span>{t("Venda")}</span><strong>{t("nº {number}", { number: sale.number })}</strong></div>
+        <div><span>{t("Data")}</span><strong>{dateTime(sale.sold_at)}</strong></div>
+        <div><span>{t("Cliente")}</span><strong>{sale.customer_name ?? t("Consumidor")}</strong></div>
+        <div><span>{t("Vendedor")}</span><strong>{sale.seller_name}</strong></div>
+        <div><span>{t("Pagamento")}</span><strong>{PAYMENT_LABEL[sale.payment_method]}</strong></div>
+        <div><span>{t("Total")}</span><strong>{money(sale.total)}</strong></div>
+        {sale.profit != null && <div><span>{t("Lucro")}</span><strong>{money(sale.profit)}</strong></div>}
         <div>
-          <span>Situação</span>
-          <strong>{sale.status === "cancelada" ? <span className="tag tag--danger">Cancelada</span> : <span className="tag tag--ok">Concluída</span>}</strong>
+          <span>{t("Situação")}</span>
+          <strong>{sale.status === "cancelada" ? <span className="tag tag--danger">{t("Cancelada")}</span> : <span className="tag tag--ok">{t("Concluída")}</span>}</strong>
         </div>
       </div>
       {sale.status === "cancelada" && (
-        <Notice tone="error">Cancelada em {dateTime(sale.canceled_at)}: {sale.cancel_reason}</Notice>
+        <Notice tone="error">{t("Cancelada em {canceled_at}: {cancel_reason}", { canceled_at: dateTime(sale.canceled_at), cancel_reason: sale.cancel_reason })}</Notice>
       )}
-      {sale.notes && <p className="muted">Obs.: {sale.notes}</p>}
+      {sale.notes && <p className="muted">{t("Obs.: {notes}", { notes: sale.notes })}</p>}
       {pixCharge && sale.status === "concluida" && <PixPanel saleId={sale.id} />}
-      <DataGrid rows={sale.items ?? []} columns={itemColumns} rowKey={(i) => i.id} maxHeight="40vh" exportName={`Venda-${sale.number}`} />
-      {toNum(sale.discount) > 0 && <p className="muted">Desconto na venda: {money(sale.discount)}</p>}
+      <DataGrid rows={sale.items ?? []} columns={itemColumns} rowKey={(i) => i.id} maxHeight="40vh" exportName={t("Venda-{number}", { number: sale.number })} />
+      {toNum(sale.discount) > 0 && <p className="muted">{t("Desconto na venda: {discount}", { discount: money(sale.discount) })}</p>}
 
       {actionError && <Notice tone="error">{actionError}</Notice>}
       {sale.status === "concluida" && can("sales", "manage") && (
         canceling ? (
           <form className="row" onSubmit={cancel}>
-            <input aria-label="Motivo do cancelamento" placeholder="Motivo do cancelamento" required minLength={3} autoFocus
+            <input aria-label={t("Motivo do cancelamento")} placeholder={t("Motivo do cancelamento")} required minLength={3} autoFocus
               value={reason} onChange={(e) => setReason(e.target.value)} />
-            <button className="btn btn--primary">Confirmar cancelamento</button>
-            <button type="button" className="btn btn--ghost" onClick={() => setCanceling(false)}>Voltar</button>
+            <button className="btn btn--primary">{t("Confirmar cancelamento")}</button>
+            <button type="button" className="btn btn--ghost" onClick={() => setCanceling(false)}>{t("Voltar")}</button>
           </form>
         ) : (
           <div className="row row--end">
-            <button type="button" className="btn btn--ghost" onClick={() => setCanceling(true)}>Cancelar venda</button>
+            <button type="button" className="btn btn--ghost" onClick={() => setCanceling(true)}>{t("Cancelar venda")}</button>
           </div>
         )
       )}

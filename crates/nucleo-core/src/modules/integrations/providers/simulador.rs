@@ -12,9 +12,12 @@ use serde_json::json;
 use crate::modules::integrations::catalog::{Field, Kind, ProviderInfo};
 use crate::modules::integrations::models::Job;
 use crate::modules::integrations::provider::{Call, Outcome, Provider, ProviderError};
+use crate::modules::integrations::service::human_secs;
 
 pub const ID: &str = "simulador";
 const DEFAULT_PAY_AFTER: i64 = 20;
+/// limite do tempo até pagar (1 hora)
+const MAX_PAY_AFTER: u32 = 3600;
 /// validade do PIX simulado
 const EXPIRES_MIN: i64 = 30;
 
@@ -23,7 +26,7 @@ pub struct Simulador;
 fn pay_after(call: &Call<'_>) -> i64 {
     call.config_str("segundos_para_pagar")
         .and_then(|s| s.trim().parse::<i64>().ok())
-        .filter(|n| (0..=3600).contains(n))
+        .filter(|n| (0..=i64::from(MAX_PAY_AFTER)).contains(n))
         .unwrap_or(DEFAULT_PAY_AFTER)
 }
 
@@ -85,8 +88,8 @@ fn crc16_ccitt(data: &[u8]) -> u16 {
 impl Provider for Simulador {
     fn info(&self) -> ProviderInfo {
         ProviderInfo {
-            fields: vec![Field::text("segundos_para_pagar", "Segundos até o PIX ser pago", false)
-                .help("Padrão: 20. Use 0 para pagar na hora.")],
+            fields: vec![Field::duration("segundos_para_pagar", "Tempo até o PIX ser pago", MAX_PAY_AFTER)
+                .help("Padrão: 20 segundos. Use 0 para pagar na hora; no máximo 60 minutos.")],
             capabilities: vec!["pix"],
             sandbox_only: true,
             ..ProviderInfo::new(
@@ -104,10 +107,15 @@ impl Provider for Simulador {
                 "o Simulador só funciona no ambiente de teste".into(),
             ));
         }
-        Ok(format!(
-            "Simulador pronto: o PIX é \"pago\" {} segundos depois de gerado.",
-            pay_after(call)
-        ))
+        let after = pay_after(call);
+        Ok(if after == 0 {
+            "Simulador pronto: o PIX é \"pago\" assim que é gerado.".into()
+        } else {
+            format!(
+                "Simulador pronto: o PIX é \"pago\" {} depois de gerado.",
+                human_secs(after as u64)
+            )
+        })
     }
 
     async fn run(&self, call: &Call<'_>, job: &Job) -> Outcome {

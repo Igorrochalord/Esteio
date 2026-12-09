@@ -8,15 +8,16 @@ import { authApi } from "../services/endpoints";
 import { money, toNum } from "../services/format";
 import { PLAN_COPY as COPY } from "../services/plans";
 import type { PlanItem } from "../services/types";
+import { t } from "../i18n";
 
 const EXTRA_CNPJ = 19.9;
 
 const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Gift, title: "Comece grátis", text: "Sem cartão de crédito. Quando quiser, assine um plano pago dentro do próprio sistema." },
-  { icon: CreditCard, title: "Pague como preferir", text: "Pix, boleto ou cartão. O plano é liberado assim que o pagamento é confirmado." },
-  { icon: RefreshCw, title: "Renovação mensal", text: "Mensalidade fixa, renovada automaticamente. Troque de plano quando precisar." },
-  { icon: ShieldCheck, title: "Garantia de 7 dias", text: "Não se adaptou? Devolvemos 100% do valor pago nos primeiros 7 dias." },
-  { icon: XCircle, title: "Cancele quando quiser", text: "O acesso segue até o fim do período pago e depois a conta volta ao Gratuito, sem perder dados." },
+  { icon: Gift, title: t("Comece grátis"), text: t("Sem cartão de crédito. Quando quiser, assine um plano pago dentro do próprio sistema.") },
+  { icon: CreditCard, title: t("Pague como preferir"), text: t("Pix, boleto ou cartão. O plano é liberado assim que o pagamento é confirmado.") },
+  { icon: RefreshCw, title: t("Renovação mensal"), text: t("Mensalidade fixa, renovada automaticamente. Troque de plano quando precisar.") },
+  { icon: ShieldCheck, title: t("Garantia de 7 dias"), text: t("Não se adaptou? Devolvemos 100% do valor pago nos primeiros 7 dias.") },
+  { icon: XCircle, title: t("Cancele quando quiser"), text: t("O acesso segue até o fim do período pago e depois a conta volta ao Gratuito, sem perder dados.") },
 ];
 
 /** Custo mensal do plano para o cenário, ou null se o plano não atende. */
@@ -45,12 +46,11 @@ export function PlansPage() {
     <div className="page page--wide plans-page">
       <header className="plans-hero">
         <span className="hero-badge">
-          <Sparkles size={15} aria-hidden /> {me?.plan.label ?? "Acesso completo"}
+          <Sparkles size={15} aria-hidden /> {me?.plan.label ?? t("Acesso completo")}
         </span>
-        <h1>Planos do Núcleo ERP</h1>
+        <h1>{t("Planos do Núcleo ERP")}</h1>
         <p className="muted">
-          Hoje <strong>todos os recursos estão liberados</strong> no lançamento. Quando os planos começarem a valer,
-          você será avisado com antecedência e seus dados continuam sempre seus.
+          {t("Hoje")}{" "}<strong>{t("todos os recursos estão liberados")}</strong>{" "}{t("no lançamento. Quando os planos começarem a valer, você será avisado com antecedência e seus dados continuam sempre seus.")}
         </p>
       </header>
 
@@ -62,16 +62,16 @@ export function PlansPage() {
           const popular = p.plan === "platinum";
           return (
             <article key={p.plan} className={popular ? "plan-card is-popular" : "plan-card"} style={{ animationDelay: `${i * 70}ms` }}>
-              {popular && <span className="plan-ribbon">Mais popular</span>}
+              {popular && <span className="plan-ribbon">{t("Mais popular")}</span>}
               <h2>{c.name}</h2>
               <p className="muted small">{c.tagline}</p>
               <p className="plan-price">
                 {toNum(p.price) === 0 ? (
-                  "Grátis"
+                  t("Grátis")
                 ) : (
                   <>
                     <CountUp value={toNum(p.price)} format={(v) => money(v).replace(",00", "")} />
-                    <span className="muted small">/mês</span>
+                    <span className="muted small">{t("/mês")}</span>
                   </>
                 )}
               </p>
@@ -88,8 +88,8 @@ export function PlansPage() {
                   </li>
                 ))}
               </ul>
-              <button className={popular ? "btn btn--primary btn--block" : "btn btn--ghost btn--block"} disabled title="Disponível quando a cobrança começar">
-                Disponível em breve
+              <button className={popular ? "btn btn--primary btn--block" : "btn btn--ghost btn--block"} disabled title={t("Disponível quando a cobrança começar")}>
+                {t("Disponível em breve")}
               </button>
             </article>
           );
@@ -97,62 +97,62 @@ export function PlansPage() {
       </div>
 
       <section className="panel">
-        <h2>Simule o seu plano</h2>
-        <p className="muted">Informe quantos CNPJs você gerencia e quantas NFS-e emite por mês. Mostramos o plano mais barato que atende.</p>
+        <h2>{t("Simule o seu plano")}</h2>
+        <p className="muted">{t("Informe quantos CNPJs você gerencia e quantas NFS-e emite por mês. Mostramos o plano mais barato que atende.")}</p>
         <div className="sim-grid">
           <label className="sim-field">
             <span>
-              CNPJs gerenciados: <strong>{cnpjs}</strong>
+              {t("CNPJs gerenciados:")}{" "}<strong>{cnpjs}</strong>
             </span>
             <input type="range" min={1} max={20} value={cnpjs} onChange={(e) => setCnpjs(Number(e.target.value))} />
-            <span className="muted small">Cada CNPJ além do principal: {money(EXTRA_CNPJ)}/mês</span>
+            <span className="muted small">{t("Cada CNPJ além do principal: {EXTRA_CNPJ}/mês", { EXTRA_CNPJ: money(EXTRA_CNPJ) })}</span>
           </label>
           <label className="sim-field">
             <span>
-              NFS-e por mês: <strong>{nfse >= 1000 ? "1.000" : nfse}</strong>
+              {t("NFS-e por mês:")}{" "}<strong>{nfse >= 1000 ? "1.000" : nfse}</strong>
             </span>
             <input type="range" min={0} max={1000} step={5} value={nfse} onChange={(e) => setNfse(Number(e.target.value))} />
-            <span className="muted small">Nota fiscal de serviço eletrônica</span>
+            <span className="muted small">{t("Nota fiscal de serviço eletrônica")}</span>
           </label>
         </div>
         <div className="sim-results">
           {sim.rows.map(({ p, cost }) => (
             <div key={p.plan} className={sim.best === p.plan ? "sim-card is-best" : cost == null ? "sim-card is-out" : "sim-card"}>
               <span className="sim-name">
-                {COPY[p.plan].name} {sim.best === p.plan && <span className="tag tag--ok">Melhor opção</span>}
+                {COPY[p.plan].name} {sim.best === p.plan && <span className="tag tag--ok">{t("Melhor opção")}</span>}
               </span>
-              <span className="sim-cost">{cost == null ? "Não atende" : `${money(cost)}/mês`}</span>
+              <span className="sim-cost">{cost == null ? t("Não atende") : t("{v0}/mês", { v0: money(cost) })}</span>
             </div>
           ))}
         </div>
-        <p className="muted small">Simulação estimada. Valores de referência, sujeitos às condições comerciais no lançamento dos planos.</p>
+        <p className="muted small">{t("Simulação estimada. Valores de referência, sujeitos às condições comerciais no lançamento dos planos.")}</p>
       </section>
 
       <section className="panel">
-        <h2>Compare os planos</h2>
+        <h2>{t("Compare os planos")}</h2>
         <div className="table-wrap">
           <table className="table compare-table">
             <thead>
               <tr>
-                <th>Recurso</th>
+                <th>{t("Recurso")}</th>
                 {(plans ?? []).map((p) => (
                   <th key={p.plan}>
                     {COPY[p.plan].name}
-                    <div className="muted small">{toNum(p.price) ? `${money(p.price)}/mês` : "R$ 0"}</div>
+                    <div className="muted small">{toNum(p.price) ? t("{v0}/mês", { v0: money(p.price) }) : "R$ 0"}</div>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {[
-                ["Gestão financeira, cadastros, vendas e estoque", () => true],
-                ["Usuários", () => "Ilimitados"],
-                ["Contas bancárias", (p: PlanItem) => (p.limits.bank_accounts == null ? "Ilimitadas" : `Até ${p.limits.bank_accounts}`)],
-                ["Ordens de serviço", (p: PlanItem) => p.limits.service_orders && "Ilimitadas"],
-                ["NFS-e por mês", (p: PlanItem) => (p.limits.nfse ? `${p.limits.nfse_per_month?.toLocaleString("pt-BR")}` : false)],
-                ["Conciliação bancária", (p: PlanItem) => p.limits.bank_reconciliation],
-                ["Relatórios avançados (DRE)", (p: PlanItem) => p.limits.advanced_reports],
-                ["CNPJs adicionais", (p: PlanItem) => (p.limits.extra_cnpjs == null ? "Ilimitados" : p.limits.extra_cnpjs === 0 ? false : `Até ${p.limits.extra_cnpjs}`)],
+                [t("Gestão financeira, cadastros, vendas e estoque"), () => true],
+                [t("Usuários"), () => t("Ilimitados")],
+                [t("Contas bancárias"), (p: PlanItem) => (p.limits.bank_accounts == null ? t("Ilimitadas") : t("Até {bank_accounts}", { bank_accounts: p.limits.bank_accounts }))],
+                [t("Ordens de serviço"), (p: PlanItem) => p.limits.service_orders && t("Ilimitadas")],
+                [t("NFS-e por mês"), (p: PlanItem) => (p.limits.nfse ? `${p.limits.nfse_per_month?.toLocaleString("pt-BR")}` : false)],
+                [t("Conciliação bancária"), (p: PlanItem) => p.limits.bank_reconciliation],
+                [t("Relatórios avançados (DRE)"), (p: PlanItem) => p.limits.advanced_reports],
+                [t("CNPJs adicionais"), (p: PlanItem) => (p.limits.extra_cnpjs == null ? t("Ilimitados") : p.limits.extra_cnpjs === 0 ? false : t("Até {extra_cnpjs}", { extra_cnpjs: p.limits.extra_cnpjs }))],
               ].map(([label, fn]) => (
                 <tr key={label as string}>
                   <td>{label as string}</td>
@@ -160,7 +160,7 @@ export function PlansPage() {
                     const v = (fn as (p: PlanItem) => string | boolean)(p);
                     return (
                       <td key={p.plan} className="compare-cell">
-                        {v === true ? <Check size={18} className="yes" aria-label="Sim" /> : v === false ? <span className="muted" aria-label="Não">—</span> : v}
+                        {v === true ? <Check size={18} className="yes" aria-label={t("Sim")} /> : v === false ? <span className="muted" aria-label={t("Não")}>—</span> : v}
                       </td>
                     );
                   })}
@@ -172,7 +172,7 @@ export function PlansPage() {
       </section>
 
       <section className="panel">
-        <h2>Como vai funcionar</h2>
+        <h2>{t("Como vai funcionar")}</h2>
         <ol className="how-steps">
           {STEPS.map((s, i) => (
             <li key={s.title} style={{ animationDelay: `${i * 60}ms` }}>

@@ -178,6 +178,12 @@ fn cell_text(d: &Data) -> String {
     match d {
         Data::Empty => String::new(),
         Data::String(s) => s.trim().to_owned(),
+        // datas do Excel: só a data quando não há hora
+        Data::DateTime(dt) => match dt.as_datetime() {
+            Some(d) if d.time() == chrono::NaiveTime::MIN => d.format("%Y-%m-%d").to_string(),
+            Some(d) => d.format("%Y-%m-%d %H:%M:%S").to_string(),
+            None => dt.to_string(),
+        },
         Data::Float(f) => {
             // 32.0 → "32"; 0.8 → "0.8" (sem notação científica para valores comuns)
             let s = format!("{f}");
@@ -197,7 +203,7 @@ pub(crate) fn decode(bytes: &[u8]) -> String {
 }
 
 /// Primeira aba (ou o CSV) como linhas de texto; a primeira linha é o cabeçalho.
-fn read_table(path: &Path) -> CoreResult<Vec<Vec<String>>> {
+pub(super) fn read_table(path: &Path) -> CoreResult<Vec<Vec<String>>> {
     let unreadable = || {
         CoreError::BusinessRule(
             "Não foi possível ler o arquivo. Use .xlsx, .xls, .ods ou .csv".into(),
@@ -248,7 +254,7 @@ fn read_table(path: &Path) -> CoreResult<Vec<Vec<String>>> {
 }
 
 /// Minúsculas e sem acento, para comparar cabeçalhos.
-fn normalize(s: &str) -> String {
+pub(super) fn normalize(s: &str) -> String {
     s.trim()
         .to_lowercase()
         .chars()
@@ -304,12 +310,12 @@ const ALIASES: [(&str, &[&str]); 9] = [
     ),
 ];
 
-fn suggest(headers: &[String]) -> BTreeMap<String, usize> {
+fn suggest(headers: &[String], aliases: &[(&str, &[&str])]) -> BTreeMap<String, usize> {
     let norm: Vec<String> = headers.iter().map(|h| normalize(h)).collect();
     let mut taken = vec![false; headers.len()];
     let mut out = BTreeMap::new();
     for exact in [true, false] {
-        for (field, aliases) in ALIASES {
+        for &(field, aliases) in aliases {
             if out.contains_key(field) {
                 continue;
             }
@@ -332,10 +338,14 @@ fn suggest(headers: &[String]) -> BTreeMap<String, usize> {
     out
 }
 
-pub fn preview(path: &Path) -> CoreResult<ImportPreview> {
+/// Prévia da planilha. `kind`: "products" (padrão) ou "sales", para sugerir as colunas.
+pub fn preview(path: &Path, kind: Option<&str>) -> CoreResult<ImportPreview> {
     let rows = read_table(path)?;
     let headers = rows[0].clone();
-    let suggested = suggest(&headers);
+    let suggested = match kind {
+        Some("sales") => suggest(&headers, &super::sales_import::SALE_ALIASES),
+        _ => suggest(&headers, &ALIASES),
+    };
     Ok(ImportPreview {
         total_rows: rows.len() - 1,
         sample: rows.iter().skip(1).take(20).cloned().collect(),
@@ -394,6 +404,9 @@ fn parse_row(row: &[String], mapping: &BTreeMap<String, usize>) -> Result<Parsed
                 "und" | "unid" | "unidade" | "pc" | "pç" => "un".to_owned(),
                 "lt" | "litro" => "l".to_owned(),
                 "quilo" | "kilo" => "kg".to_owned(),
+                "serviço" | "servico" | "srv" => "serv".to_owned(),
+                "kits" | "conjunto" => "kit".to_owned(),
+                "hr" | "hora" | "horas" => "h".to_owned(),
                 _ => u,
             };
             if !UNITS.contains(&u.as_str()) {
@@ -612,7 +625,7 @@ mod tests {
         .iter()
         .map(|s| s.to_string())
         .collect();
-        let s = suggest(&h);
+        let s = suggest(&h, &ALIASES);
         assert_eq!(s["code"], 0);
         assert_eq!(s["name"], 1);
         assert_eq!(s["barcode"], 2);

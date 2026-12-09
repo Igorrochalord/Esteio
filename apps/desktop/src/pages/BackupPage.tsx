@@ -8,14 +8,15 @@ import { ApiError } from "../services/api";
 import { backupApi } from "../services/endpoints";
 import { formatDateTime } from "../services/labels";
 import type { BackupInfo } from "../services/types";
+import { t } from "../i18n";
 
 const KIND_LABEL: Record<BackupInfo["kind"], string> = {
-  auto: "Automática",
-  manual: "Manual",
-  "pre-restore": "Antes de restaurar",
+  auto: t("Automática"),
+  manual: t("Manual"),
+  "pre-restore": t("Antes de restaurar"),
 };
 
-const FILTERS = [{ name: "Cópia do Núcleo ERP", extensions: ["db"] }];
+const FILTERS = [{ name: t("Cópia do Núcleo ERP"), extensions: ["db"] }];
 
 function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -43,7 +44,7 @@ export function BackupPage() {
       if (done) setNotice(done);
       await reload();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Não foi possível concluir a operação.");
+      setError(e instanceof ApiError ? e.message : t("Não foi possível concluir a operação."));
     } finally {
       setBusy(false);
     }
@@ -52,7 +53,7 @@ export function BackupPage() {
   const backupNow = () =>
     run(async () => {
       await backupApi.create();
-      return "Cópia de segurança criada.";
+      return t("Cópia de segurança criada.");
     });
 
   const backupTo = () =>
@@ -60,14 +61,14 @@ export function BackupPage() {
       const dest = await save({ defaultPath: `nucleo-erp-${today()}.db`, filters: FILTERS });
       if (!dest) return null;
       await backupApi.create(dest);
-      return `Cópia salva em ${dest}. Guarde-a num pen drive ou na nuvem.`;
+      return t("Cópia salva em {dest}. Guarde-a num pen drive ou na nuvem.", { dest });
     });
 
   async function restore(path: string, label: string) {
     const confirmed = await ask(
-      `Os dados atuais serão substituídos pela cópia "${label}". ` +
-        "Antes disso o sistema guarda uma cópia do estado atual. Você precisará entrar de novo. Continuar?",
-      { title: "Restaurar cópia de segurança", kind: "warning", okLabel: "Restaurar", cancelLabel: "Cancelar" },
+      t("Os dados atuais serão substituídos pela cópia \"{label}\". ", { label }) +
+        t("Antes disso o sistema guarda uma cópia do estado atual. Você precisará entrar de novo. Continuar?"),
+      { title: t("Restaurar cópia de segurança"), kind: "warning", okLabel: t("Restaurar"), cancelLabel: t("Cancelar") },
     );
     if (!confirmed) return;
     setBusy(true);
@@ -76,7 +77,7 @@ export function BackupPage() {
       await backupApi.restore(path);
       endSession();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Não foi possível restaurar a cópia.");
+      setError(e instanceof ApiError ? e.message : t("Não foi possível restaurar a cópia."));
       setBusy(false);
     }
   }
@@ -90,10 +91,9 @@ export function BackupPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <h1>Cópias de segurança</h1>
+          <h1>{t("Cópias de segurança")}</h1>
           <p className="muted">
-            Os dados ficam só neste computador. O sistema faz uma cópia automática por dia e guarda as 7
-            mais recentes; guarde também uma cópia fora daqui (pen drive ou nuvem).
+            {t("Os dados ficam só neste computador. O sistema faz uma cópia automática por dia e guarda as 7 mais recentes; guarde também uma cópia fora daqui (pen drive ou nuvem).")}
           </p>
         </div>
       </header>
@@ -105,32 +105,32 @@ export function BackupPage() {
       <section className="panel">
         <div className="row">
           <button className="btn btn--primary" disabled={busy} onClick={() => void backupNow()}>
-            Fazer cópia agora
+            {t("Fazer cópia agora")}
           </button>
           <button className="btn btn--ghost" disabled={busy} onClick={() => void backupTo()}>
-            Salvar cópia em…
+            {t("Salvar cópia em…")}
           </button>
           {canRestore && (
             <button className="btn btn--ghost" disabled={busy} onClick={() => void restoreFromFile()}>
-              Restaurar de um arquivo…
+              {t("Restaurar de um arquivo…")}
             </button>
           )}
         </div>
       </section>
 
       {loading && !data ? (
-        <p className="muted">Carregando…</p>
+        <p className="muted">{t("Carregando…")}</p>
       ) : data && data.length === 0 ? (
-        <p className="muted">Nenhuma cópia ainda.</p>
+        <p className="muted">{t("Nenhuma cópia ainda.")}</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
-                <th>Quando</th>
-                <th>Tipo</th>
-                <th>Tamanho</th>
-                {canRestore && <th className="actions" aria-label="Ações" />}
+                <th>{t("Quando")}</th>
+                <th>{t("Tipo")}</th>
+                <th>{t("Tamanho")}</th>
+                {canRestore && <th className="actions" aria-label={t("Ações")} />}
               </tr>
             </thead>
             <tbody>
@@ -143,7 +143,7 @@ export function BackupPage() {
                     <td className="actions">
                       <button className="btn btn--ghost" disabled={busy}
                         onClick={() => void restore(b.path, formatDateTime(b.created_at))}>
-                        Restaurar
+                        {t("Restaurar")}
                       </button>
                     </td>
                   )}

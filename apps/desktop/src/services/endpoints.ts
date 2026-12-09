@@ -1,3 +1,4 @@
+import { tMsg } from "../i18n";
 import { call } from "./api";
 import type {
   PixCharge,
@@ -29,6 +30,8 @@ import type {
   ImportField,
   ImportPreview,
   ImportResult,
+  SalesImportField,
+  SalesImportResult,
   Me,
   OsInput,
   OsItemInput,
@@ -60,6 +63,8 @@ export const authApi = {
   login: (email: string, password: string) => call<Me>("login", { email, password }),
   logout: () => call<void>("logout"),
   me: () => call<Me>("me"),
+  /** idioma da interface da própria pessoa */
+  setLanguage: (language: string) => call<Me>("me_set_language", { language }),
   plans: () => call<PlanItem[]>("plans_catalog"),
 };
 
@@ -184,12 +189,18 @@ export const salesApi = {
   sellers: () => call<SellerOption[]>("sellers_list"),
 };
 
+// textos montados no núcleo (em português) saem no idioma de quem usa
+const pixOut = (c: PixCharge): PixCharge => ({ ...c, provider_name: tMsg(c.provider_name), error: c.error && tMsg(c.error) });
+const integrationOut = (i: IntegrationOut): IntegrationOut => ({ ...i, status_detail: i.status_detail && tMsg(i.status_detail) });
+
 export const pixApi = {
-  providers: () => call<PixProviderOption[]>("pix_providers"),
-  forSale: (sale_id: string) => call<PixCharge | null>("pix_for_sale", { sale_id }),
-  check: (id: string) => call<PixCharge>("pix_check", { id }),
-  cancel: (id: string) => call<PixCharge>("pix_cancel", { id }),
-  create: (sale_id: string, provider: string) => call<PixCharge>("pix_new", { sale_id, provider }),
+  providers: () =>
+    call<PixProviderOption[]>("pix_providers").then((list) => list.map((p) => ({ ...p, name: tMsg(p.name) }))),
+  forSale: (sale_id: string) => call<PixCharge | null>("pix_for_sale", { sale_id }).then((c) => c && pixOut(c)),
+  check: (id: string) => call<PixCharge>("pix_check", { id }).then(pixOut),
+  paidSince: (since: string) => call<PixCharge[]>("pix_paid_since", { since }).then((l) => l.map(pixOut)),
+  cancel: (id: string) => call<PixCharge>("pix_cancel", { id }).then(pixOut),
+  create: (sale_id: string, provider: string) => call<PixCharge>("pix_new", { sale_id, provider }).then(pixOut),
 };
 
 export const reportsApi = {
@@ -200,11 +211,15 @@ export const reportsApi = {
   sellers: (query: ReportQuery) => call<SellerRow[]>("report_sellers", { query }),
 };
 
+const rowError = (e: { row: number; message: string }) => ({ ...e, message: tMsg(e.message) });
+
 export const sheetApi = {
   exportXlsx: (path: string, sheets: SheetInput[]) => call<void>("export_xlsx", { path, sheets }),
-  preview: (path: string) => call<ImportPreview>("import_preview", { path }),
+  preview: (path: string, kind?: "products" | "sales") => call<ImportPreview>("import_preview", { path, kind }),
   importProducts: (data: { path: string; mapping: Partial<Record<ImportField, number>>; update_existing: boolean }) =>
-    call<ImportResult>("import_products", { data }),
+    call<ImportResult>("import_products", { data }).then((r) => ({ ...r, errors: r.errors.map(rowError) })),
+  importSales: (data: { path: string; mapping: Partial<Record<SalesImportField, number>>; tz_offset_minutes: number }) =>
+    call<SalesImportResult>("import_sales", { data }).then((r) => ({ ...r, errors: r.errors.map(rowError) })),
 };
 
 export interface EntryInput {
@@ -248,7 +263,8 @@ export const financeApi = {
   ofxImport: (data: { bank_account_id: string; path: string; create_new: boolean; income_category_id?: string | null; expense_category_id?: string | null }) =>
     call<{ reconciled: number; created: number; skipped: number }>("fin_ofx_import", { data }),
   cashFlow: (query: { from: string; to: string; group?: "day" | "month" }) => call<CashFlow>("fin_cash_flow", { query }),
-  dre: (query: { from_month: string; to_month: string; tz_offset_minutes: number }) => call<Dre>("fin_dre", { query }),
+  dre: (query: { from_month: string; to_month: string; tz_offset_minutes: number }) =>
+    call<Dre>("fin_dre", { query }).then((d) => ({ ...d, lines: d.lines.map((l) => ({ ...l, label: tMsg(l.label) })) })),
   summary: (today: string) => call<FinanceSummary>("fin_summary", { today }),
 };
 
@@ -266,15 +282,28 @@ export const osApi = {
 };
 
 export const integrationsApi = {
-  catalog: () => call<IntegrationCatalogItem[]>("integrations_catalog"),
-  save: (data: IntegrationSave) => call<IntegrationOut>("integrations_save", { data }),
-  test: (provider: string) => call<IntegrationOut>("integrations_test", { provider }),
+  catalog: () =>
+    call<IntegrationCatalogItem[]>("integrations_catalog").then((items) =>
+      items.map((it) => ({
+        ...it,
+        name: tMsg(it.name),
+        description: tMsg(it.description),
+        fields: it.fields.map((f) => ({ ...f, label: tMsg(f.label), help: f.help && tMsg(f.help) })),
+        integration: it.integration && integrationOut(it.integration),
+      })),
+    ),
+  save: (data: IntegrationSave) => call<IntegrationOut>("integrations_save", { data }).then(integrationOut),
+  test: (provider: string) => call<IntegrationOut>("integrations_test", { provider }).then(integrationOut),
   remove: (provider: string) => call<void>("integrations_remove", { provider }),
-  jobs: (status?: JobStatus | "") => call<IntegrationJob[]>("integrations_jobs", { filter: { status: status || null } }),
+  jobs: (status?: JobStatus | "") =>
+    call<IntegrationJob[]>("integrations_jobs", { filter: { status: status || null } }).then((l) =>
+      l.map((j) => ({ ...j, last_error: j.last_error && tMsg(j.last_error) })),
+    ),
   summary: () => call<QueueSummary>("integrations_summary"),
   retry: (id: string) => call<void>("integrations_job_retry", { id }),
   cancel: (id: string) => call<void>("integrations_job_cancel", { id }),
   runNow: () => call<TickReport>("integrations_run_now"),
   authorize: (provider: string) => call<string>("integrations_authorize", { provider }),
-  oauthCode: (provider: string, code: string) => call<IntegrationOut>("integrations_oauth_code", { provider, code }),
+  oauthCode: (provider: string, code: string) =>
+    call<IntegrationOut>("integrations_oauth_code", { provider, code }).then(integrationOut),
 };

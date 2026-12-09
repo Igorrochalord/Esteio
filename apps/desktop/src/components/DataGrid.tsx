@@ -13,6 +13,7 @@ import { ApiError } from "../services/api";
 import { sheetApi } from "../services/endpoints";
 import { date, dateTime, decimalInput, isoDay, localIso, money, parseDecimal, pct, qty } from "../services/format";
 import type { SheetColumn } from "../services/types";
+import { t } from "../i18n";
 
 /**
  * Grade tipo planilha: navegação por teclado, edição na célula, ordenação, busca,
@@ -75,7 +76,7 @@ function display<T>(col: GridColumn<T>, row: T): string {
     case "datetime":
       return dateTime(String(v));
     case "boolean":
-      return v ? "Sim" : "Não";
+      return v ? t("Sim") : t("Não");
     case "select":
       return col.options?.find((o) => o.value === v)?.label ?? String(v);
     default:
@@ -186,7 +187,7 @@ export function DataGrid<T>(props: Props<T>) {
       await onEdit(row, col.key, value);
       setStatus(null);
     } catch (e) {
-      setStatus({ tone: "error", text: e instanceof ApiError ? e.message : "Não foi possível salvar." });
+      setStatus({ tone: "error", text: e instanceof ApiError ? e.message : t("Não foi possível salvar.") });
     } finally {
       setSaving(false);
     }
@@ -209,7 +210,7 @@ export function DataGrid<T>(props: Props<T>) {
     const before = col.get(row);
     const value = parseDraft(col, draft);
     if (value === undefined) {
-      setStatus({ tone: "error", text: `Valor inválido para "${col.label}".` });
+      setStatus({ tone: "error", text: t("Valor inválido para \"{label}\".", { label: col.label }) });
       if (next === "stay") setEditing(null); // saiu do campo: descarta
       return;
     }
@@ -275,7 +276,7 @@ export function DataGrid<T>(props: Props<T>) {
         handled = true;
         void navigator.clipboard
           ?.writeText(display(col, row))
-          .then(() => setStatus({ tone: "info", text: "Copiado." }));
+          .then(() => setStatus({ tone: "info", text: t("Copiado.") }));
       } else if (
         e.key.length === 1 &&
         !ctrl &&
@@ -311,11 +312,19 @@ export function DataGrid<T>(props: Props<T>) {
 
   async function exportXlsx() {
     if (!exportName) return;
-    const path = await save({
-      defaultPath: `${exportName}-${isoDay(new Date())}.xlsx`,
-      filters: [{ name: "Planilha do Excel", extensions: ["xlsx"] }],
-    });
+    setStatus(null);
+    let path: string | null;
+    try {
+      path = await save({
+        defaultPath: `${exportName}-${isoDay(new Date())}.xlsx`,
+        filters: [{ name: t("Planilha do Excel"), extensions: ["xlsx"] }],
+      });
+    } catch {
+      setStatus({ tone: "error", text: t("Não foi possível abrir a janela para escolher onde salvar a planilha.") });
+      return;
+    }
     if (!path) return;
+    if (!/\.xlsx$/i.test(path)) path += ".xlsx";
     const sheetCols: SheetColumn[] = columns.map((c) => ({
       label: c.label,
       kind: c.kind === "money" || c.kind === "number" || c.kind === "percent" || c.kind === "date" || c.kind === "datetime" ? c.kind : "text",
@@ -330,9 +339,9 @@ export function DataGrid<T>(props: Props<T>) {
     );
     try {
       await sheetApi.exportXlsx(path, [{ name: exportName, columns: sheetCols, rows: data }]);
-      setStatus({ tone: "info", text: `Exportado: ${path}` });
+      setStatus({ tone: "info", text: t("Exportado: {path}", { path }) });
     } catch (e) {
-      setStatus({ tone: "error", text: e instanceof ApiError ? e.message : "Não foi possível exportar." });
+      setStatus({ tone: "error", text: e instanceof ApiError ? e.message : t("Não foi possível exportar.") });
     }
   }
 
@@ -346,8 +355,8 @@ export function DataGrid<T>(props: Props<T>) {
         <input
           type="search"
           className="grid-search"
-          placeholder="Buscar…"
-          aria-label="Buscar na tabela"
+          placeholder={t("Buscar…")}
+          aria-label={t("Buscar na tabela")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -355,7 +364,7 @@ export function DataGrid<T>(props: Props<T>) {
         <span className="grid-spacer" />
         {exportName && (
           <button type="button" className="btn btn--ghost" onClick={() => void exportXlsx()} disabled={!visible.length}>
-            Exportar Excel
+            {t("Exportar Excel")}
           </button>
         )}
       </div>
@@ -396,7 +405,7 @@ export function DataGrid<T>(props: Props<T>) {
             {visible.length === 0 && (
               <tr>
                 <td className="grid-empty" colSpan={columns.length}>
-                  {search ? "Nada encontrado para essa busca." : emptyText ?? "Nenhum registro."}
+                  {search ? t("Nada encontrado para essa busca.") : emptyText ?? t("Nenhum registro.")}
                 </td>
               </tr>
             )}
@@ -476,7 +485,7 @@ export function DataGrid<T>(props: Props<T>) {
             <tfoot>
               <tr>
                 {columns.map((col, i) => {
-                  let text = i === 0 ? "Total" : "";
+                  let text = i === 0 ? t("Total") : "";
                   if (col.total === "count") text = `${visible.length}`;
                   if (col.total === "sum") {
                     const scale = col.kind === "number" ? 1000 : 100;
@@ -497,15 +506,14 @@ export function DataGrid<T>(props: Props<T>) {
 
       <div className="grid-status" aria-live="polite">
         <span>
-          {visible.length === rows.length ? `${visible.length} linha(s)` : `${visible.length} de ${rows.length} linha(s)`}
+          {visible.length === rows.length ? t("{length} linha(s)", { length: visible.length }) : t("{length} de {length1} linha(s)", { length: visible.length, length1: rows.length })}
         </span>
         {activeCol && activeRow && (
           <span className="muted">
-            {activeCol.label}: {display(activeCol, activeRow) || "—"}
-            {onEdit && isEditable(activeCol, activeRow) ? " · Enter ou digite para editar" : ""}
+            {t("{label}: {activeCol}{valor}", { label: activeCol.label, activeCol: display(activeCol, activeRow) || "—", valor: onEdit && isEditable(activeCol, activeRow) ? t(" · Enter ou digite para editar") : "" })}
           </span>
         )}
-        {saving && <span className="muted">Salvando…</span>}
+        {saving && <span className="muted">{t("Salvando…")}</span>}
         {status && <span className={status.tone === "error" ? "grid-status-error" : "muted"}>{status.text}</span>}
       </div>
     </div>

@@ -11,6 +11,7 @@ import { ApiError } from "../services/api";
 import { customersApi, type CustomerInput } from "../services/endpoints";
 import { formatDocument, UF_OPTIONS } from "../services/labels";
 import type { Customer } from "../services/types";
+import { t } from "../i18n";
 
 type EditableKey = "name" | "document" | "phone" | "email" | "city" | "state" | "notes";
 
@@ -29,22 +30,22 @@ export function CustomersPage() {
   const rows = useMemo(() => (data ?? []).filter((c) => showInactive || c.active), [data, showInactive]);
 
   const columns: GridColumn<Customer>[] = [
-    { key: "name", label: "Nome", get: (c) => c.name, editable: canEdit, width: 220 },
+    { key: "name", label: t("Nome"), get: (c) => c.name, editable: canEdit, width: 220 },
     {
       key: "document",
-      label: "CPF/CNPJ",
+      label: t("CPF/CNPJ"),
       get: (c) => c.document,
       render: (c) => formatDocument(c.document) || <span className="grid-blank">—</span>,
       editable: canEdit,
       nullable: true,
     },
-    { key: "phone", label: "Telefone", get: (c) => c.phone, editable: canEdit, nullable: true },
-    { key: "email", label: "E-mail", get: (c) => c.email, editable: canEdit, nullable: true },
-    { key: "city", label: "Cidade", get: (c) => c.city, editable: canEdit, nullable: true },
-    { key: "state", label: "UF", kind: "select", get: (c) => c.state, options: UF_OPTIONS, editable: canEdit, nullable: true, width: 60 },
-    { key: "notes", label: "Observações", get: (c) => c.notes, editable: canEdit, nullable: true },
-    { key: "created_at", label: "Cadastro", kind: "date", get: (c) => c.created_at },
-    { key: "active", label: "Ativo", kind: "boolean", get: (c) => c.active, editable: canEdit },
+    { key: "phone", label: t("Telefone"), get: (c) => c.phone, editable: canEdit, nullable: true },
+    { key: "email", label: t("E-mail"), get: (c) => c.email, editable: canEdit, nullable: true },
+    { key: "city", label: t("Cidade"), get: (c) => c.city, editable: canEdit, nullable: true },
+    { key: "state", label: t("UF"), kind: "select", get: (c) => c.state, options: UF_OPTIONS, editable: canEdit, nullable: true, width: 60 },
+    { key: "notes", label: t("Observações"), get: (c) => c.notes, editable: canEdit, nullable: true },
+    { key: "created_at", label: t("Cadastro"), kind: "date", get: (c) => c.created_at },
+    { key: "active", label: t("Ativo"), kind: "boolean", get: (c) => c.active, editable: canEdit },
   ];
 
   async function onEdit(c: Customer, key: string, value: CellValue) {
@@ -58,19 +59,19 @@ export function CustomersPage() {
     <div className="page page--wide">
       <header className="page-header">
         <div>
-          <h1>Clientes</h1>
-          <p className="muted">Cadastre cidade e UF para os clientes aparecerem no mapa de vendas.</p>
+          <h1>{t("Clientes")}</h1>
+          <p className="muted">{t("Cadastre cidade e UF para os clientes aparecerem no mapa de vendas.")}</p>
         </div>
         {canEdit && (
           <button className="btn btn--primary" onClick={() => setCreating(true)}>
-            Novo cliente
+            {t("Novo cliente")}
           </button>
         )}
       </header>
       {error && <Notice tone="error">{error}</Notice>}
       {notice && <Notice tone="success">{notice}</Notice>}
       {loading && !data ? (
-        <p className="muted">Carregando…</p>
+        <p className="muted">{t("Carregando…")}</p>
       ) : (
         <DataGrid
           rows={rows}
@@ -78,23 +79,23 @@ export function CustomersPage() {
           rowKey={(c) => c.id}
           onEdit={canEdit ? onEdit : undefined}
           rowClass={(c) => (c.active ? undefined : "is-muted")}
-          exportName="Clientes"
-          emptyText="Nenhum cliente cadastrado."
+          exportName={t("Clientes")}
+          emptyText={t("Nenhum cliente cadastrado.")}
           initialSort={{ key: "name", dir: "asc" }}
           toolbar={
             <label className="check">
               <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-              Mostrar inativos
+              {t("Mostrar inativos")}
             </label>
           }
         />
       )}
-      <Dialog wide open={creating} title="Novo cliente" onClose={() => setCreating(false)}>
+      <Dialog wide open={creating} title={t("Novo cliente")} onClose={() => setCreating(false)}>
         {creating && (
           <CustomerForm
             onDone={(c) => {
               setData((list) => [...(list ?? []), c]);
-              setNotice(`${c.name} cadastrado.`);
+              setNotice(t("{name} cadastrado.", { name: c.name }));
               setCreating(false);
             }}
           />
@@ -130,7 +131,7 @@ export function CustomerForm({ onDone }: { onDone: (c: Customer) => void }) {
         }),
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Não foi possível cadastrar.");
+      setError(err instanceof ApiError ? err.message : t("Não foi possível cadastrar."));
       if (err instanceof ApiError) setFields(err.fields);
     } finally {
       setBusy(false);
@@ -141,13 +142,13 @@ export function CustomerForm({ onDone }: { onDone: (c: Customer) => void }) {
     <form className="stack" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="form-grid">
-        <Field label="Nome" required minLength={2} autoFocus value={form.name} error={fields.name} onChange={set("name")} />
-        <Field label="CPF ou CNPJ" value={form.document} error={fields.document} onChange={set("document")} />
-        <Field label="Telefone" type="tel" value={form.phone} onChange={set("phone")} />
-        <Field label="E-mail" type="email" value={form.email} error={fields.email} onChange={set("email")} />
-        <Field label="Cidade" value={form.city} onChange={set("city")} />
+        <Field label={t("Nome")} required minLength={2} autoFocus value={form.name} error={fields.name} onChange={set("name")} />
+        <Field label={t("CPF ou CNPJ")} value={form.document} error={fields.document} onChange={set("document")} />
+        <Field label={t("Telefone")} type="tel" value={form.phone} onChange={set("phone")} />
+        <Field label={t("E-mail")} type="email" value={form.email} error={fields.email} onChange={set("email")} />
+        <Field label={t("Cidade")} value={form.city} onChange={set("city")} />
         <div className="field">
-          <label htmlFor="cf-uf">UF</label>
+          <label htmlFor="cf-uf">{t("UF")}</label>
           <select id="cf-uf" value={form.state} onChange={set("state")}>
             <option value="">—</option>
             {UF_OPTIONS.map((u) => (
@@ -157,9 +158,9 @@ export function CustomerForm({ onDone }: { onDone: (c: Customer) => void }) {
           {fields.state && <p className="field-error">{fields.state}</p>}
         </div>
       </div>
-      <Field label="Observações" value={form.notes} onChange={set("notes")} />
+      <Field label={t("Observações")} value={form.notes} onChange={set("notes")} />
       <div className="row row--end">
-        <button className="btn btn--primary" disabled={busy}>{busy ? "Salvando…" : "Cadastrar cliente"}</button>
+        <button className="btn btn--primary" disabled={busy}>{busy ? t("Salvando…") : t("Cadastrar cliente")}</button>
       </div>
     </form>
   );

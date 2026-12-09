@@ -150,8 +150,13 @@ async fn pix_sale_waits_then_receives_automatically() {
     assert!(c.qr_svg.is_none());
 
     // "já pagou?" gera o código e mostra o QR
+    let before = "2000-01-01T00:00:00.000Z";
     let c = pix::check(&core, &ctx, &c.id).await.unwrap();
     assert_eq!(c.status, "aguardando");
+    assert!(pix::paid_since(&core, &ctx, before)
+        .await
+        .unwrap()
+        .is_empty());
     assert!(c.copy_paste.as_deref().unwrap().contains("540519.90"));
     assert!(c.qr_svg.as_deref().unwrap().contains("<svg"));
     assert!(c.sandbox);
@@ -162,6 +167,14 @@ async fn pix_sale_waits_then_receives_automatically() {
     assert!(c.paid_at.is_some() && c.qr_svg.is_none());
     assert_eq!(entry_status(&core, &s.id).await.0, "pago");
     assert_eq!(bank_total(&core, &s.id).await, 1990);
+    // o aviso de "PIX recebido" enxerga o pagamento só a partir do momento pedido
+    let paid = pix::paid_since(&core, &ctx, before).await.unwrap();
+    assert_eq!(paid.len(), 1);
+    assert_eq!(paid[0].sale_number, s.number);
+    assert!(pix::paid_since(&core, &ctx, "2999-01-01T00:00:00.000Z")
+        .await
+        .unwrap()
+        .is_empty());
     let method: String =
         sqlx::query_scalar("SELECT payment_method FROM fin_entries WHERE sale_id = ?")
             .bind(&s.id)
@@ -375,4 +388,34 @@ async fn cashier_can_sell_with_pix() {
     let c = pix::for_sale(&core, &ctx, &s.id).await.unwrap().unwrap();
     pix::check(&core, &ctx, &c.id).await.unwrap();
     assert_eq!(pix::check(&core, &ctx, &c.id).await.unwrap().status, "pago");
+}
+
+#[tokio::test]
+async fn simulator_delay_is_validated_and_described() {
+    let (_dir, core, _) = onboarded().await;
+    let ctx = manager(&core).await;
+    for (value, field_error) in [("abc", true), ("3601", true), ("90", false)] {
+        let mut config = Map::new();
+        config.insert("segundos_para_pagar".into(), json!(value));
+        let save = IntegrationSave {
+            provider: "simulador".into(),
+            environment: "sandbox".into(),
+            enabled: true,
+            config,
+            secrets: Map::new(),
+        };
+        let res = integrations::save(&core, &ctx, save).await;
+        match res {
+            Err(CoreError::Validation(f)) if field_error => {
+                assert!(
+                    f.contains_key("config.segundos_para_pagar"),
+                    "{value}: {f:?}"
+                )
+            }
+            Ok(_) if !field_error => {}
+            other => panic!("{value}: {other:?}"),
+        }
+    }
+    let out = integrations::test(&core, &ctx, "simulador").await.unwrap();
+    assert!(out.status_detail.unwrap().contains("1 min e 30 s"));
 }

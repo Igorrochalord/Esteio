@@ -4,6 +4,7 @@ import { Notice } from "../components/Notice";
 import { useAsync } from "../hooks/useAsync";
 import { auditApi } from "../services/endpoints";
 import { ACTION_LABEL, FIELD_LABEL, formatDateTime, formatValue } from "../services/labels";
+import { t } from "../i18n";
 
 const PAGE_SIZE = 25;
 
@@ -27,25 +28,25 @@ export function AuditPage() {
     <div className="page">
       <header className="page-header">
         <div>
-          <h1>Histórico</h1>
-          <p className="muted">Tudo o que foi alterado na empresa, por quem e quando.</p>
+          <h1>{t("Histórico")}</h1>
+          <p className="muted">{t("Tudo o que foi alterado na empresa, por quem e quando.")}</p>
         </div>
       </header>
       {error && <Notice tone="error">{error}</Notice>}
       {loading && !data ? (
-        <p className="muted">Carregando…</p>
+        <p className="muted">{t("Carregando…")}</p>
       ) : data && data.items.length === 0 ? (
-        <p className="muted">Nada registrado ainda.</p>
+        <p className="muted">{t("Nada registrado ainda.")}</p>
       ) : (
         <>
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Quando</th>
-                  <th>Quem</th>
-                  <th>O quê</th>
-                  <th>Detalhes</th>
+                  <th>{t("Quando")}</th>
+                  <th>{t("Quem")}</th>
+                  <th>{t("O quê")}</th>
+                  <th>{t("Detalhes")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -63,12 +64,12 @@ export function AuditPage() {
           {data && (
             <div className="pager">
               <span className="muted num">
-                {data.total === 0 ? 0 : offset + 1}–{Math.min(offset + PAGE_SIZE, data.total)} de {data.total}
+                {t("{valor}–{offset} de {total}", { valor: data.total === 0 ? 0 : offset + 1, offset: Math.min(offset + PAGE_SIZE, data.total), total: data.total })}
               </span>
               <button className="btn btn--ghost" disabled={offset === 0}
-                onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>Anteriores</button>
+                onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>{t("Anteriores")}</button>
               <button className="btn btn--ghost" disabled={offset + PAGE_SIZE >= data.total}
-                onClick={() => setOffset(offset + PAGE_SIZE)}>Próximos</button>
+                onClick={() => setOffset(offset + PAGE_SIZE)}>{t("Próximos")}</button>
             </div>
           )}
         </>

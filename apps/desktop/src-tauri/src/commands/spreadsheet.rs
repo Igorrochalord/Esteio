@@ -3,6 +3,9 @@ use std::path::Path;
 use nucleo_core::modules::spreadsheet::models::{
     ImportPreview, ImportRequest, ImportResult, SheetInput,
 };
+use nucleo_core::modules::spreadsheet::sales_import::{
+    self, SalesImportRequest, SalesImportResult,
+};
 use nucleo_core::modules::spreadsheet::service as sheet;
 use nucleo_core::permissions::{Action, Module};
 use nucleo_core::Core;
@@ -18,9 +21,26 @@ pub async fn export_xlsx(core: State<'_, Core>, path: String, sheets: Vec<SheetI
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub async fn import_preview(core: State<'_, Core>, path: String) -> Res<ImportPreview> {
-    core.require(Module::Products, Action::Write).await?;
-    sheet::preview(Path::new(&path))
+pub async fn import_preview(
+    core: State<'_, Core>,
+    path: String,
+    kind: Option<String>,
+) -> Res<ImportPreview> {
+    match kind.as_deref() {
+        Some("sales") => core.require(Module::Sales, Action::Manage).await?,
+        _ => core.require(Module::Products, Action::Write).await?,
+    };
+    sheet::preview(Path::new(&path), kind.as_deref())
+}
+
+/// Vendas de planilha: cada uma vira venda completa (estoque + financeiro), com outra data.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn import_sales(
+    core: State<'_, Core>,
+    data: SalesImportRequest,
+) -> Res<SalesImportResult> {
+    let ctx = core.require(Module::Sales, Action::Manage).await?;
+    sales_import::import_sales(&ctx, data).await
 }
 
 #[tauri::command(rename_all = "snake_case")]

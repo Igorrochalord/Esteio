@@ -109,6 +109,18 @@ async fn save(conn: &mut Conn, ctx: &Ctx, c: &Customer, insert: bool) -> CoreRes
 }
 
 pub async fn create(ctx: &Ctx, data: CustomerInput) -> CoreResult<Customer> {
+    let mut tx = ctx.db.begin().await?;
+    let customer = create_in(&mut tx, ctx, data).await?;
+    tx.commit().await?;
+    Ok(customer)
+}
+
+/// Cria o cliente dentro da transação de quem chama (ex.: importação de vendas).
+pub(crate) async fn create_in(
+    tx: &mut Conn,
+    ctx: &Ctx,
+    data: CustomerInput,
+) -> CoreResult<Customer> {
     let mut v = Validator::default();
     v.check(
         validate::len_between(&data.name, 2, 200),
@@ -123,8 +135,7 @@ pub async fn create(ctx: &Ctx, data: CustomerInput) -> CoreResult<Customer> {
     );
     v.finish()?;
 
-    let mut tx = ctx.db.begin().await?;
-    check_document_free(&mut tx, c.document.as_deref(), None).await?;
+    check_document_free(tx, c.document.as_deref(), None).await?;
     let now = db::now();
     let customer = Customer {
         id: db::new_id(),
@@ -139,7 +150,7 @@ pub async fn create(ctx: &Ctx, data: CustomerInput) -> CoreResult<Customer> {
         created_at: now.clone(),
         updated_at: now,
     };
-    save(&mut tx, ctx, &customer, true).await?;
+    save(tx, ctx, &customer, true).await?;
     let entry = Entry {
         actor_id: Some(&ctx.user.id),
         action: "customer.create",
@@ -148,8 +159,7 @@ pub async fn create(ctx: &Ctx, data: CustomerInput) -> CoreResult<Customer> {
         before: None,
         after: Some(audit::snapshot(&customer)),
     };
-    audit::record(&mut tx, &ctx.inst, entry).await?;
-    tx.commit().await?;
+    audit::record(tx, &ctx.inst, entry).await?;
     Ok(customer)
 }
 
