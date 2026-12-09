@@ -519,9 +519,11 @@ export type IntegrationKind = "pix" | "nfse" | "marketplace" | "other";
 export interface IntegrationField {
   key: string;
   label: string;
-  kind: "text" | "secret" | "file";
+  kind: "text" | "secret" | "file" | "duration";
   required: boolean;
   help: string | null;
+  /** limite em segundos (campo de tempo) */
+  max: number | null;
 }
 
 export interface IntegrationOut {

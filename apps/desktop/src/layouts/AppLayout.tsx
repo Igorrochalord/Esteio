@@ -25,6 +25,7 @@ import { NavLink, Outlet, useLocation } from "react-router";
 
 import { BrandMark } from "../components/BrandMark";
 import { SidebarConnection } from "../components/ConnectionStatus";
+import { PixPaidAlert } from "../components/PixPaidAlert";
 import { PlansNudge } from "../components/PlansNudge";
 import { Tour } from "../components/Tour";
 import { useAuth } from "../hooks/useAuth";
@@ -173,6 +174,7 @@ export function AppLayout() {
       </aside>
       <Tour open={tourOpen} role={me.user.role} firstName={me.user.name.split(" ")[0]} company={me.company.name} onClose={closeTour} />
       <PlansNudge enabled={canBuy} paused={tourOpen} />
+      <PixPaidAlert enabled={can("sales", "read")} />
       <main className="content">
         {/* a key reinicia a animação de entrada a cada troca de tela */}
         <div key={location.pathname}>

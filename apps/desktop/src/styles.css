@@ -822,6 +822,19 @@ select:disabled {
   background: var(--brand);
   color: var(--brand-ink);
 }
+.duration-field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.duration-field input {
+  width: 8rem;
+}
+.duration-field .segmented {
+  align-self: stretch;
+  align-items: center;
+}
 .segmented input {
   position: absolute;
   opacity: 0;

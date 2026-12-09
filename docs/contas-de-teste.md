@@ -10,11 +10,13 @@ copiar para a tela **Integrações** e as limitações de cada ambiente.
 
 1. Entre como dono ou administrador → **Integrações** → **Simulador** → **Conectar**.
 2. Ambiente **Teste** (é o único disponível) → **Salvar e testar**.
-3. Opcional: "Segundos até o PIX ser pago" (padrão 20; `0` paga na hora).
+3. Opcional: "Tempo até o PIX ser pago": digite o número e marque **Segundos** ou **Minutos**
+   (padrão 20 segundos; `0` paga na hora; no máximo 60 minutos).
 
 O Simulador gera um PIX fictício (copia-e-cola no formato do BR Code, com chave
 `simulador@nucleoerp.invalid`) e o marca como pago depois do tempo escolhido. Nada sai do
-computador. Serve para testar o fluxo e para demonstrações.
+computador. Serve para testar o fluxo e para demonstrações. Quando o PIX é pago, abre o aviso
+"PIX recebido" em qualquer tela do sistema, mesmo com a venda já fechada.
 
 ## Resumo
 

@@ -97,6 +97,18 @@ fn non_empty(v: Option<&Value>) -> bool {
     }
 }
 
+/// "20 segundos", "1 minuto", "2 min e 30 s": para mensagens ao usuário.
+pub fn human_secs(secs: u64) -> String {
+    let (m, s) = (secs / 60, secs % 60);
+    match (m, s) {
+        (0, 1) => "1 segundo".into(),
+        (0, s) => format!("{s} segundos"),
+        (1, 0) => "1 minuto".into(),
+        (m, 0) => format!("{m} minutos"),
+        (m, s) => format!("{m} min e {s} s"),
+    }
+}
+
 /// Cria ou altera a configuração de um provedor. Segredos vazios mantêm os já guardados.
 pub async fn save(core: &Core, ctx: &Ctx, data: IntegrationSave) -> CoreResult<IntegrationOut> {
     let provider = core.provider(&data.provider).ok_or_else(|| {
@@ -165,6 +177,21 @@ pub async fn save(core: &Core, ctx: &Ctx, data: IntegrationSave) -> CoreResult<I
                 &format!("config.{key}"),
                 &format!("Informe {}", f.label),
             );
+            if f.kind == super::catalog::FieldKind::Duration && non_empty(Some(&val)) {
+                let secs = match &val {
+                    Value::Number(n) => n.as_u64(),
+                    Value::String(s) => s.parse::<u64>().ok(),
+                    _ => None,
+                };
+                match (secs, f.max) {
+                    (None, _) => v.add(&format!("config.{key}"), "Informe um número inteiro"),
+                    (Some(n), Some(max)) if n > u64::from(max) => v.add(
+                        &format!("config.{key}"),
+                        &format!("Use no máximo {}", human_secs(u64::from(max))),
+                    ),
+                    _ => {}
+                }
+            }
             if non_empty(Some(&val)) {
                 config.insert(key.to_owned(), val);
             }

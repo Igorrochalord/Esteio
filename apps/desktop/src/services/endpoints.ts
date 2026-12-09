@@ -188,6 +188,7 @@ export const pixApi = {
   providers: () => call<PixProviderOption[]>("pix_providers"),
   forSale: (sale_id: string) => call<PixCharge | null>("pix_for_sale", { sale_id }),
   check: (id: string) => call<PixCharge>("pix_check", { id }),
+  paidSince: (since: string) => call<PixCharge[]>("pix_paid_since", { since }),
   cancel: (id: string) => call<PixCharge>("pix_cancel", { id }),
   create: (sale_id: string, provider: string) => call<PixCharge>("pix_new", { sale_id, provider }),
 };

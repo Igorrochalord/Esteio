@@ -21,6 +21,13 @@ pub async fn pix_for_sale(core: State<'_, Core>, sale_id: String) -> Res<Option<
     pix::for_sale(&core, &ctx, &sale_id).await
 }
 
+/// PIX pagos depois de `since` (ISO, UTC): alimenta o aviso de pagamento recebido.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn pix_paid_since(core: State<'_, Core>, since: String) -> Res<Vec<PixCharge>> {
+    let ctx = core.require(Module::Sales, Action::Read).await?;
+    pix::paid_since(&core, &ctx, &since).await
+}
+
 /// "Já pagou?": roda a geração/consulta pendente agora.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn pix_check(core: State<'_, Core>, id: String) -> Res<PixCharge> {

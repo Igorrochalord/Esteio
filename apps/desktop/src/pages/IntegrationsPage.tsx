@@ -11,7 +11,7 @@ import {
   Store,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 
 import { StatTile } from "../components/charts";
 import { ConnectionPill } from "../components/ConnectionStatus";
@@ -296,7 +296,7 @@ function ConfigureDialog({
   const [environment, setEnvironment] = useState<"sandbox" | "production">(saved?.environment ?? "sandbox");
   const [enabled, setEnabled] = useState(saved?.enabled ?? true);
   const [config, setConfig] = useState<Record<string, string>>(() =>
-    Object.fromEntries(item.fields.filter((f) => f.kind === "text").map((f) => [f.key, String(saved?.config[f.key] ?? "")])),
+    Object.fromEntries(item.fields.filter((f) => f.kind === "text" || f.kind === "duration").map((f) => [f.key, String(saved?.config[f.key] ?? "")])),
   );
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -377,6 +377,16 @@ function ConfigureDialog({
               help={f.help}
               onChange={(b64) => setSecrets({ ...secrets, [f.key]: b64 })}
             />
+          ) : f.kind === "duration" ? (
+            <DurationField
+              key={f.key}
+              label={f.label}
+              value={config[f.key] ?? ""}
+              max={f.max}
+              onChange={(secs) => setConfig({ ...config, [f.key]: secs })}
+              error={fields[`config.${f.key}`]}
+              help={f.help}
+            />
           ) : f.kind === "secret" ? (
             <Field
               key={f.key}
@@ -423,6 +433,72 @@ function ConfigureDialog({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * Tempo com unidade: número + segundos/minutos. Guarda sempre em segundos (texto);
+ * vazio = padrão do serviço.
+ */
+function DurationField({
+  label,
+  value,
+  max,
+  help,
+  error,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  max: number | null;
+  help: string | null;
+  error?: string;
+  onChange: (secs: string) => void;
+}) {
+  const id = useId();
+  const secs = value.trim() === "" ? null : Number(value);
+  // abre em minutos quando o valor salvo é minuto "redondo"
+  const [unit, setUnit] = useState<"s" | "min">(() => (secs && secs >= 60 && secs % 60 === 0 ? "min" : "s"));
+  const factor = unit === "min" ? 60 : 1;
+  const [amount, setAmount] = useState(() => (secs == null || Number.isNaN(secs) ? "" : String(secs / factor)));
+
+  function update(nextAmount: string, nextUnit: "s" | "min") {
+    setAmount(nextAmount);
+    setUnit(nextUnit);
+    const n = Number(nextAmount.replace(",", "."));
+    if (nextAmount.trim() === "") onChange("");
+    else if (Number.isFinite(n) && n >= 0) onChange(String(Math.round(n * (nextUnit === "min" ? 60 : 1))));
+    else onChange(nextAmount);
+  }
+
+  const maxAmount = max == null ? undefined : Math.floor(max / factor);
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="duration-field">
+        <input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={maxAmount}
+          step={unit === "min" ? 0.5 : 1}
+          placeholder="Padrão"
+          value={amount}
+          aria-invalid={!!error}
+          onChange={(e) => update(e.target.value, unit)}
+        />
+        <div className="segmented" role="radiogroup" aria-label={`Unidade de ${label.toLowerCase()}`}>
+          {(["s", "min"] as const).map((u) => (
+            <label key={u} className={unit === u ? "is-on" : undefined}>
+              <input type="radio" checked={unit === u} onChange={() => update(amount, u)} />
+              {u === "s" ? "Segundos" : "Minutos"}
+            </label>
+          ))}
+        </div>
+      </div>
+      {error ? <p className="field-error">{error}</p> : help ? <p className="field-hint">{help}</p> : null}
+    </div>
   );
 }
 

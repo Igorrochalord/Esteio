@@ -102,6 +102,7 @@ pub fn run() {
             commands::pix::pix_providers,
             commands::pix::pix_for_sale,
             commands::pix::pix_check,
+            commands::pix::pix_paid_since,
             commands::pix::pix_cancel,
             commands::pix::pix_new,
             commands::service_orders::os_list,

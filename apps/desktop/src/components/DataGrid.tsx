@@ -311,11 +311,19 @@ export function DataGrid<T>(props: Props<T>) {
 
   async function exportXlsx() {
     if (!exportName) return;
-    const path = await save({
-      defaultPath: `${exportName}-${isoDay(new Date())}.xlsx`,
-      filters: [{ name: "Planilha do Excel", extensions: ["xlsx"] }],
-    });
+    setStatus(null);
+    let path: string | null;
+    try {
+      path = await save({
+        defaultPath: `${exportName}-${isoDay(new Date())}.xlsx`,
+        filters: [{ name: "Planilha do Excel", extensions: ["xlsx"] }],
+      });
+    } catch {
+      setStatus({ tone: "error", text: "Não foi possível abrir a janela para escolher onde salvar a planilha." });
+      return;
+    }
     if (!path) return;
+    if (!/\.xlsx$/i.test(path)) path += ".xlsx";
     const sheetCols: SheetColumn[] = columns.map((c) => ({
       label: c.label,
       kind: c.kind === "money" || c.kind === "number" || c.kind === "percent" || c.kind === "date" || c.kind === "datetime" ? c.kind : "text",
